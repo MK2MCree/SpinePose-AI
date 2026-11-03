@@ -12,6 +12,7 @@ await mkdir(publicRoot, { recursive: true });
 
 for (const name of [
   "index.html",
+  "android-privacy.html",
   "product-film.css",
   "product-film.js",
   "client-downloads.css",
