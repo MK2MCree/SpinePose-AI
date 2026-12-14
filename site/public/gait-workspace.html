@@ -1,23 +1,182 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>步态评估 · 脊见智诊 SpineInsight</title><link rel="icon" type="image/png" sizes="32x32" href="brand/favicon-32.png"><link rel="apple-touch-icon" href="brand/apple-touch-icon.png"><meta name="description" content="导入行走视频，完成轮廓提取、跟踪与 ScoNet 三分类评估，复核并归入病例。"><script src="theme.js"></script><link rel="stylesheet" href="theme.css"><link rel="stylesheet" href="workbench.css?v=20261101-theme"><script src="case-context.js?v=20260908" defer></script></head>
-<body class="ms-app"><style>
-.gait-target-prompt{padding:18px 20px;border-top:1px solid var(--ms-line);background:var(--si-surface-2)}.gait-target-prompt[hidden],#gait-retry-cpu[hidden]{display:none}.gait-target-prompt h3{margin:0 0 8px}.gait-target-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-top:14px}.gait-target-actions .ms-field{flex:1;min-width:180px}.gait-runtime{line-height:1.7;overflow-wrap:anywhere}.gait-subject-card{border:1px solid var(--ms-line);border-radius:10px;padding:16px;margin-top:14px}.gait-subject-card h4{margin:0 0 8px;font-size:16px}.gait-subject-card .ms-button{margin-top:12px;white-space:normal;text-align:left}.gait-subject-card p{margin-top:8px}
-@media(max-width:600px){.gait-control-row{flex-wrap:wrap;justify-content:flex-start;gap:10px}.gait-control-row>.ms-row{flex-wrap:wrap;gap:8px}.gait-control-row button{flex-shrink:0;white-space:nowrap}.gait-target-prompt{padding:16px}.gait-result-title{font-size:23px!important}}
-</style><header class="si-topbar"><a class="si-brand" href="index.html" aria-label="脊见智诊 SpineInsight 首页"><img class="logo-light" src="brand/lockup-light.png" alt="脊见智诊 SpineInsight" width="118" height="28"><img class="logo-dark" src="brand/lockup-dark.png" alt="脊见智诊 SpineInsight" width="118" height="28"></a><nav class="si-topnav" aria-label="个人中心"><a href="health-home.html" data-demo-link>概览</a><a href="personal-workspace.html" data-demo-link>影像评估</a><a href="gait-workspace.html" aria-current="page">步态评估</a><a href="personal-case.html" data-demo-link>健康档案</a><a href="health-agent.html" data-demo-link>健康助手</a></nav><div class="si-topbar-end"><span id="gait-case-label" class="si-badge hide-sm">正在载入病例</span><div data-theme-switch></div></div></header>
-<div class="ms-shell">
-<div class="ms-heading"><div><p class="ms-eyebrow">步态评估 · v2.0.1</p><h1>让每一步，都有迹可循。</h1><p class="ms-subtitle">从行走视频到轮廓、跟踪和分类结果，在同一工作区完成分析与复核。</p></div><div class="ms-row"><div class="ms-segmented" aria-label="阅读视图"><button type="button" data-audience="personal" aria-selected="true">个人视图</button><button type="button" data-audience="doctor" aria-selected="false">医生视图</button></div><span id="gait-service" class="ms-chip"><span class="ms-dot"></span>连接中</span></div></div>
-<main class="gait-layout"><div class="ms-stack">
-<section class="ms-panel" aria-labelledby="gait-video-title"><div class="ms-panel-head"><div class="ms-row"><h2 id="gait-video-title">视频工作区</h2><span id="gait-state" class="ms-chip">等待导入</span></div><div class="ms-segmented" aria-label="视频视图"><button type="button" data-view="original" aria-selected="true">原始视频</button><button type="button" data-view="overlay" aria-selected="false" disabled>跟踪叠加</button><button type="button" data-view="masks" aria-selected="false" disabled>轮廓 Mask</button></div></div>
-<div id="gait-player" class="gait-player"><div id="gait-placeholder" class="gait-placeholder"><div class="ms-empty-symbol" style="margin:auto">▷</div><h2>从一段自然行走开始</h2><p class="ms-note">导入单人全身可见的行走视频。支持先自动选择目标，再按需要人工重选。</p></div><video id="gait-video-original" preload="metadata" playsinline hidden></video><video id="gait-video-overlay" preload="metadata" playsinline muted hidden></video><video id="gait-video-masks" preload="metadata" playsinline muted hidden></video><div id="gait-selection" class="gait-player-selection" hidden><div id="gait-selection-box" class="gait-selection-box" hidden></div></div><span id="gait-media-label" class="ms-chip gait-player-badge" hidden>原始视频</span></div>
-<div class="gait-controls"><label class="ms-sr" for="gait-seek">视频时间</label><input id="gait-seek" type="range" min="0" max="1" step="0.001" value="0" disabled><div class="gait-control-row"><div class="ms-row"><button id="gait-frame-prev" class="gait-control-button" aria-label="上一帧" disabled>│‹</button><button id="gait-play" class="gait-control-button" aria-label="播放视频" disabled>▷</button><button id="gait-frame-next" class="gait-control-button" aria-label="下一帧" disabled>›│</button><span id="gait-time" class="gait-time">00:00 / 00:00</span></div><div class="ms-row"><label class="ms-sr" for="gait-speed">播放速度</label><select id="gait-speed" class="gait-control-button"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select><button id="gait-loop" class="gait-control-button" aria-pressed="false" aria-label="循环播放">↻</button><button id="gait-select-target" class="ms-button subtle" disabled>重选跟踪目标</button></div></div></div>
-<div class="ms-panel-body"><div class="ms-row between"><p id="gait-target-note" class="ms-note">目标选择：自动</p><button id="gait-reset-target" class="ms-button subtle" hidden>恢复自动选择</button></div><p id="gait-media-note" class="ms-message" role="status"></p><p id="gait-runtime" class="ms-note gait-runtime" role="status">实际计算设备将在任务启动后显示。</p><button id="gait-retry-cpu" class="ms-button" style="margin-top:12px" hidden>使用 CPU 重新分析（可能耗时数十分钟）</button></div>
-<div id="gait-target-prompt" class="gait-target-prompt" hidden aria-live="polite"><h3>检测到多人，请选择分析范围</h3><p class="ms-note">跟踪叠加中的数字只是人物编号，不是健康分类。选择病例本人，或分别查看每个人的模型结果。</p><div class="gait-target-actions"><label class="ms-field" for="gait-target-choice">被测人物<select id="gait-target-choice"><option value="">请选择被测者</option></select></label><button id="gait-analyze-selected" class="ms-button primary" disabled>分析所选人物</button><button id="gait-analyze-all" class="ms-button" disabled>分别分析所有人物</button></div></div></section>
-<div class="gait-result-layout"><section class="ms-panel"><div class="ms-panel-head"><h2>分类结果</h2><span id="gait-model-version" class="ms-chip">ScoNet</span></div><div class="ms-panel-body"><p class="ms-eyebrow">模型输出</p><h3 id="gait-result-label" class="gait-result-title">等待分析结果</h3><p id="gait-result-note" class="ms-note">完成视频分析后，显示三类模型分数。</p><div id="gait-scores" aria-live="polite"></div><div id="gait-subject-results" aria-live="polite"></div><p class="ms-note" style="margin-top:16px">三类分数表示模型输出，不等同于疾病概率；不能用于确诊或排除疾病。</p></div></section>
-<section class="ms-panel"><div class="ms-panel-head"><h2>采集与处理质量</h2><span id="gait-quality-state" class="ms-chip">待评估</span></div><div class="ms-panel-body"><dl id="gait-quality-summary" class="ms-data-list"><div><dt>视频时长</dt><dd>—</dd></div><div><dt>有效轮廓</dt><dd>—</dd></div><div><dt>目标跟踪</dt><dd>—</dd></div></dl><p id="gait-quality-note" class="ms-note" style="margin-top:18px">分析完成后可查看有效帧、跟踪情况与质量详情。</p><details class="ms-details" style="margin-top:18px"><summary>质量与推理详情</summary><div><pre id="gait-quality-details" class="gait-json">暂无数据</pre></div></details></div></section></div>
-<section class="ms-panel"><div class="ms-panel-head"><h2>过程与成果</h2><span class="ms-muted" style="font-size:11px">保留每次评估的来源与版本</span></div><div class="ms-panel-body"><div id="gait-artifacts" class="gait-artifacts"><p class="ms-note">轮廓、跟踪预览与结构化结果将在这里出现。</p></div></div></section>
-<section class="ms-panel"><div class="ms-panel-head"><h2>复核与归档</h2><span id="gait-review-state" class="ms-chip">尚未归档</span></div><div class="ms-panel-body"><label class="ms-field" for="gait-review-notes">观察备注<textarea id="gait-review-notes" placeholder="记录目标选择、视频条件及需要持续关注的变化…" maxlength="4000"></textarea></label><div class="ms-row between" style="margin-top:16px;flex-wrap:wrap"><p id="gait-archive-note" class="ms-note">归档后可在健康档案与 Agent 中引用本次评估。</p><div class="ms-row"><button id="gait-save-notes" class="ms-button" disabled>保存备注</button><button id="gait-archive" class="ms-button primary" disabled>复核并归入病例</button></div></div><p id="gait-review-message" class="ms-message" role="status"></p></div></section>
-</div><aside class="ms-stack" style="align-content:start">
-<section class="ms-panel"><div class="ms-panel-head"><h2>新建评估</h2><span class="ms-chip">本地计算</span></div><div class="ms-panel-body"><input id="gait-file" type="file" accept="video/mp4,video/quicktime,video/x-msvideo,video/x-matroska,.mp4,.mov,.avi,.mkv" hidden><div id="gait-dropzone" class="gait-dropzone" role="button" tabindex="0" aria-label="选择行走视频"><span style="font-size:24px;color:#c9d4dc">↥</span><strong>拖入视频，或点击选择</strong><p>MP4 / MOV / AVI / MKV</p></div><p id="gait-file-name" class="gait-upload-name ms-muted" style="margin-top:12px">尚未选择文件</p><details class="ms-details" style="margin-top:18px"><summary>采集与运行设置</summary><div class="ms-stack"><label class="ms-field">处理上限（秒）<input id="gait-max-seconds" type="number" min="2" max="180" step="1" value="30"></label><label class="ms-field">分析帧率<input id="gait-fps" type="number" min="1" max="30" step="1" value="10"></label><label class="ms-field">采集备注<input id="gait-capture-notes" type="text" maxlength="300" placeholder="例如：室内、固定机位、自然速度"></label><p class="ms-note">保持全身可见、光照稳定，避免遮挡目标。原始视频会保留用于复核。</p></div></details><button id="gait-start" class="ms-button primary" style="width:100%;margin-top:20px" disabled>开始步态评估 <span>↗</span></button><div id="gait-progress-wrap" hidden><div class="gait-progress"><div id="gait-progress-bar"></div></div><div class="ms-row between"><span id="gait-progress-label" class="ms-note">等待提交</span><span id="gait-progress-number" class="gait-time">0%</span></div><button id="gait-cancel" class="ms-button subtle danger" style="margin-top:8px">取消任务</button></div><p id="gait-message" class="ms-message" role="status"></p></div></section>
-<section class="ms-panel"><div class="ms-panel-head"><h2>最近评估</h2><button id="gait-refresh" class="ms-button subtle" aria-label="刷新任务">↻</button></div><div class="ms-panel-body"><div id="gait-history" class="gait-history"><p class="ms-note">正在读取评估记录…</p></div><button id="gait-rerun" class="ms-button" style="width:100%;margin-top:14px" disabled>使用当前设置重新分析</button></div></section>
-<section class="ms-panel"><div class="ms-panel-body"><p class="ms-eyebrow">报告与交接</p><h2>把结果带入下一次沟通</h2><p class="ms-note" style="margin-top:10px">导出本次评估，或汇总病例中的影像、步态与随访记录。</p><div class="ms-stack" style="gap:8px;margin-top:18px"><a id="gait-report" class="ms-button" aria-disabled="true">下载本次步态报告 ↓</a><a id="gait-case-report" class="ms-button" aria-disabled="true">下载病例综合报告 ↓</a><a href="health-agent.html?prompt=请解释我最新的步态评估结果" class="ms-button subtle" data-context-link>交给 Agent 解读 ↗</a></div></div></section>
-</aside></main><footer class="ms-footer"><span>脊见智诊 SpineInsight · 个人与专业工作区</span><a href="design-preview.html">查看界面示例 ↗</a></footer></div><script src="gait-workspace.js?v=20261101-theme"></script></body></html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>步态评估 · 脊见智诊 SpineInsight</title>
+  <meta name="description" content="导入行走视频，核对单人轮廓、人物跟踪与 ScoNet 分类结果，复核后归入病例。">
+  <link rel="icon" type="image/png" sizes="32x32" href="brand/favicon-32.png">
+  <link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
+  <script src="theme.js"></script>
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="foundation.css">
+  <link rel="stylesheet" href="gait-workspace.css">
+  <script src="shell.js" defer></script>
+  <script src="case-context.js" defer></script>
+  <script src="gait-workspace.js" defer></script>
+</head>
+<body class="framed" data-page="gait">
+<a class="skipper" href="#content">跳至正文</a>
+<div id="chrome"></div>
+<main id="content" tabindex="-1">
+  <div class="canvas gait-studio" id="gait-studio" data-phase="empty">
+    <header class="page-header">
+      <h1>步态评估</h1>
+      <div class="head-actions">
+        <div class="ms-topbar-end"></div>
+        <button id="gait-more" class="btn tiny" aria-label="评估记录与设置" aria-haspopup="dialog" title="评估记录与设置">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M7.5 12h.2m4.2 0h.2m4.2 0h.2" stroke-width="2.4"/></svg>
+        </button>
+        <button data-shell-menu class="avatar mobile-control" aria-label="工作区菜单">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 7 0 0 1 16 0z"/></svg>
+        </button>
+      </div>
+    </header>
+    <div class="gait-layout">
+      <section class="gait-media" aria-label="视频与目标">
+        <div class="gait-film">
+          <div class="between gait-top">
+            <span id="gait-state" class="ms-chip" role="status">等待导入</span>
+            <span id="gait-time">00:00 / 00:00</span>
+          </div>
+          <div id="gait-player" class="gait-player">
+            <button id="gait-placeholder" aria-label="选择行走视频">
+              <svg viewBox="0 0 84 84" aria-hidden="true"><rect x="7" y="21" width="70" height="45" rx="9"/><path d="M36 34v19l16-9.5Z" fill="currentColor" stroke-width="1.6"/></svg>
+              <strong>导入行走视频</strong>
+              <span>拖放文件或点按选择</span>
+            </button>
+            <video id="gait-video-original" preload="metadata" playsinline hidden></video>
+            <video id="gait-video-overlay" preload="metadata" playsinline muted hidden></video>
+            <video id="gait-video-masks" preload="metadata" playsinline muted hidden></video>
+          </div>
+          <div class="gait-controls">
+            <div id="gait-frames" role="group" aria-label="按时间抽取的剪影" hidden></div>
+            <input id="gait-seek" aria-label="视频时间" type="range" min="0" max="1" step="0.001" value="0" disabled>
+            <div class="gait-control-row">
+              <select id="gait-speed" aria-label="播放速度">
+                <option value="0.25">0.25×</option><option value="0.5">0.5×</option>
+                <option value="1" selected>1×</option><option value="2">2×</option>
+              </select>
+              <div class="transport">
+                <button id="gait-frame-prev" aria-label="上一帧" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+                <button id="gait-play" aria-label="播放视频" disabled>▷</button>
+                <button id="gait-frame-next" aria-label="下一帧" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+              </div>
+              <button id="gait-loop" aria-pressed="false" aria-label="循环播放"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 3 3 3-3 3M17 6H8a5 5 0 0 0-5 5v2m7 8-3-3 3-3m-3 3h9a5 5 0 0 0 5-5v-2"/></svg></button>
+            </div>
+          </div>
+        </div>
+        <div class="gait-caption">
+          <span id="gait-media-label" hidden>原始视频</span>
+          <span id="gait-media-note" role="status"></span>
+          <div class="seg" id="gait-views" role="group" aria-label="视频视图" hidden>
+            <button data-view="original" aria-pressed="true">视频</button>
+            <button data-view="overlay" aria-pressed="false" disabled>跟踪</button>
+            <button data-view="masks" aria-pressed="false" disabled>剪影</button>
+          </div>
+        </div>
+      </section>
+      <section class="gait-flow" aria-labelledby="gait-step">
+        <p class="wizard-state"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span id="gait-step-count">第 1 步，共 3 步</span></p>
+        <h2 id="gait-step">选择步态片段</h2>
+        <p id="gait-intro">选一段全身入镜的自然行走视频。支持 MP4、MOV、AVI 和 MKV。</p>
+        <dl class="keylist">
+          <div><dt>当前检查</dt><dd id="gait-case-label" role="status">正在载入病例</dd></div>
+          <div id="gait-filename-row" hidden><dt>视频文件</dt><dd id="gait-file-name">尚未选择文件</dd></div>
+          <div id="gait-length-row" hidden><dt>片段时长</dt><dd id="gait-length">—</dd></div>
+          <div id="gait-size-row" hidden><dt>原始分辨率</dt><dd id="gait-size">—</dd></div>
+          <div><dt>分析服务</dt><dd id="gait-service" class="ms-chip">连接中</dd></div>
+        </dl>
+        <div id="gait-progress-wrap" hidden>
+          <div class="gait-progress"><div id="gait-progress-bar"></div></div>
+          <div class="between"><span id="gait-progress-label">等待提交</span><span id="gait-progress-number">0%</span></div>
+          <button id="gait-cancel" class="btn link">取消任务</button>
+        </div>
+        <p id="gait-message" class="ms-message" role="status"></p>
+        <button id="gait-retry-cpu" class="btn secondary full" hidden>使用 CPU 重新分析（可能耗时数十分钟）</button>
+        <section id="gait-target-prompt" hidden aria-live="polite">
+          <label class="ms-field" for="gait-target-choice">被测人物<select id="gait-target-choice"><option value="">请选择被测者</option></select></label>
+          <button id="gait-analyze-selected" class="btn primary full" disabled>分析所选人物</button>
+          <button id="gait-analyze-all" class="btn secondary full" disabled>分别分析所有人物</button>
+        </section>
+        <div class="gait-actions">
+          <input id="gait-file" type="file" accept="video/mp4,video/quicktime,video/x-msvideo,video/x-matroska,.mp4,.mov,.avi,.mkv" hidden>
+          <button id="gait-start" class="btn primary full" disabled>开始步态评估</button>
+          <button id="gait-results-link" class="btn primary full" hidden>查看评估结果</button>
+          <button id="gait-dropzone" class="btn primary full">选择视频</button>
+          <details id="capture">
+            <summary>使用采集终端</summary>
+            <p>在已连接的终端上打开步态评估，选择“录制行走视频”。也可以在手机上使用终端控制，录制结束后从终端素材库导入。</p>
+          </details>
+          <button id="gait-open-config" class="btn link full" aria-haspopup="dialog">采集与运行设置</button>
+        </div>
+      </section>
+    </div>
+    <div id="gait-results" hidden tabindex="-1">
+      <div class="gait-columns">
+        <section>
+          <div class="between"><h2>分类结果</h2><small id="gait-model-version">ScoNet</small></div>
+          <h3 id="gait-result-label">等待分析结果</h3>
+          <p id="gait-result-note" class="ms-note"></p>
+          <div id="gait-scores" aria-live="polite"></div>
+          <div id="gait-subject-results" aria-live="polite"></div>
+          <p class="ms-note">模型分数不等于疾病概率，不能用于确诊或排除疾病。</p>
+        </section>
+        <section>
+          <div class="between"><h2>采集与处理质量</h2><span id="gait-quality-state" class="ms-chip">待评估</span></div>
+          <dl id="gait-quality-summary" class="keylist"></dl>
+          <div id="gait-quality-note" class="ms-note"></div>
+          <details><summary>质量与推理详情</summary><pre id="gait-quality-details">暂无数据</pre></details>
+        </section>
+        <section>
+          <div class="between"><h2>复核与归档</h2><span id="gait-review-state" class="ms-chip">尚未归档</span></div>
+          <p id="gait-target-note" class="ms-note"></p>
+          <button id="gait-select-target" class="btn link" disabled>重选跟踪目标</button>
+          <label class="ms-field" for="gait-review-notes">观察备注<textarea id="gait-review-notes" placeholder="记录目标选择、视频条件和观察到的变化" maxlength="4000" rows="4"></textarea></label>
+          <p id="gait-archive-note" class="ms-note"></p>
+          <div class="row wrap">
+            <button id="gait-save-notes" class="btn" disabled>保存备注</button>
+            <button id="gait-archive" class="btn primary" disabled>复核并归入病例</button>
+          </div>
+          <p id="gait-review-message" class="ms-message" role="status"></p>
+        </section>
+        <section class="gait-exports">
+          <h2>报告与交接</h2>
+          <a id="gait-report" class="btn secondary full" aria-disabled="true">下载本次步态报告</a>
+          <a id="gait-case-report" class="btn full" aria-disabled="true">下载病例综合报告</a>
+          <a href="health-agent.html?prompt=请解释我最新的步态评估结果" class="btn link full" data-context-link>交给助手解读</a>
+          <details><summary>过程与成果</summary><div id="gait-artifacts"></div></details>
+        </section>
+      </div>
+    </div>
+    <dialog id="gait-settings" aria-labelledby="gait-settings-title">
+      <div class="sheet-head">
+        <h2 id="gait-settings-title">步态评估</h2>
+        <button class="btn tiny" data-close aria-label="关闭设置">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="seg" role="group" aria-label="阅读视图">
+          <button data-audience="personal" aria-pressed="true">个人视图</button>
+          <button data-audience="doctor" aria-pressed="false">医生视图</button>
+        </div>
+        <details id="gait-setup">
+          <summary>采集与运行设置</summary>
+          <div class="gait-config"></div>
+        </details>
+        <details><summary>计算设备详情</summary><p id="gait-runtime" class="ms-note" role="status">实际计算设备将在任务启动后显示。</p></details>
+        <button id="gait-rerun" class="btn secondary full" disabled>使用当前设置重新分析</button>
+        <div class="between"><h3>最近评估</h3><button id="gait-refresh" class="btn link" aria-label="刷新任务">刷新</button></div>
+        <div id="gait-history"></div>
+      </div>
+    </dialog>
+    <dialog id="gait-confirm" aria-labelledby="gait-confirm-title">
+      <div class="sheet-head"><h2 id="gait-confirm-title">确认被测人物</h2><button class="btn tiny" data-close aria-label="关闭确认">×</button></div>
+      <div class="modal-body">
+        <p id="gait-archive-target"></p>
+        <label class="checkline"><input id="gait-verified" type="checkbox">已核对视频、跟踪目标与本次病例相符</label>
+      </div>
+      <footer><button class="btn plain" data-close>取消</button><button id="gait-confirm-save" class="btn primary" disabled>确认归档</button></footer>
+    </dialog>
+  </div>
+</main>
+</body></html>

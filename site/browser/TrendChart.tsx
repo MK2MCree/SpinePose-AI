@@ -20,6 +20,7 @@ export default function TrendChart({ series }: { series: TrendSeries }) {
       const color = (token: string, fallback: string) => styles.getPropertyValue(token).trim() || fallback;
       const text = color("--si-muted", "#6b667e"), primary = color("--si-primary", "#7655ce"), line = color("--si-line", "#e5e2ed");
       chart.setOption({
+        useUTC: true,
         animation: !motion.matches, animationDuration: 180, backgroundColor: "transparent",
         aria: { enabled: true, decal: { show: true }, label: { description: `${series.label}，${series.points.length} 条记录。${series.comparable ? "同一比较条件的趋势。" : "比较条件未确认，仅展示独立测量点。"}完整数据可在图表下方表格中读取。` } },
         grid: { left: 64, right: 24, top: 28, bottom: 88 },

@@ -48,7 +48,7 @@ class SupervisorTests(unittest.TestCase):
         child.wait.assert_called_once()
 
     def test_busy_camera_never_starts_or_stops_other_process(self):
-        with tempfile.TemporaryDirectory(dir=Path.cwd() / ".runtime") as directory:
+        with tempfile.TemporaryDirectory() as directory:
             args = supervisor.parse_args(["--device", directory, "--status", str(Path(directory) / "status.json")])
             ros = Mock()
             ros.ok.return_value = True
@@ -72,7 +72,7 @@ class SupervisorTests(unittest.TestCase):
             self.assertEqual(json.loads(args.status.read_text())["state"], "camera_busy")
 
     def test_live_capture_sets_controls_once_and_exits_cleanly(self):
-        with tempfile.TemporaryDirectory(dir=Path.cwd() / ".runtime") as directory:
+        with tempfile.TemporaryDirectory() as directory:
             args = supervisor.parse_args(["--device", directory, "--status", str(Path(directory) / "status.json")])
             now = [100.0]
             callback = []
@@ -118,7 +118,7 @@ class SupervisorTests(unittest.TestCase):
             self.assertTrue(result["controls_applied"])
 
     def test_saved_manual_focus_is_restored_after_capture_reopens(self):
-        with tempfile.TemporaryDirectory(dir=Path.cwd() / ".runtime") as directory:
+        with tempfile.TemporaryDirectory() as directory:
             preference = Path(directory) / "camera.json"
             save_settings(preference, autofocus=False, focus=64)
             calls = []
@@ -143,7 +143,7 @@ class SupervisorTests(unittest.TestCase):
     def test_missing_corrupt_or_unknown_preferences_never_change_focus(self):
         samples = (None, "broken", '{"version":2,"autofocus":true,"focus":64}',
                    '{"version":1,"autofocus":1,"focus":64}')
-        with tempfile.TemporaryDirectory(dir=Path.cwd() / ".runtime") as directory:
+        with tempfile.TemporaryDirectory() as directory:
             preference = Path(directory) / "camera.json"
             for sample in samples:
                 with self.subTest(sample=sample):
@@ -156,7 +156,7 @@ class SupervisorTests(unittest.TestCase):
                                      ['--set-ctrl=brightness=0', '--get-ctrl=brightness'])
 
     def test_saved_auto_mode_does_not_write_manual_focus(self):
-        with tempfile.TemporaryDirectory(dir=Path.cwd() / ".runtime") as directory:
+        with tempfile.TemporaryDirectory() as directory:
             preference = Path(directory) / "camera.json"
             save_settings(preference, autofocus=True, focus=64)
             responses = ['', 'focus_absolute 0x1 : min=0 max=128 step=1\nfocus_auto 0x2 : default=1',
@@ -169,7 +169,7 @@ class SupervisorTests(unittest.TestCase):
             self.assertFalse(any(call.startswith('--set-ctrl=focus_absolute') for call in calls))
 
     def test_failed_atomic_write_preserves_previous_manual_choice(self):
-        with tempfile.TemporaryDirectory(dir=Path.cwd() / ".runtime") as directory:
+        with tempfile.TemporaryDirectory() as directory:
             preference = Path(directory) / "camera.json"
             save_settings(preference, autofocus=False, focus=64)
             with patch('rdk_camera_settings.os.replace', side_effect=OSError('test write failure')):

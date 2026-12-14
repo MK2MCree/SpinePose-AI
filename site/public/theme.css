@@ -163,16 +163,16 @@ html { background-color: var(--si-bg); }
 /* app top bar shared by the personal pages */
 .si-topbar { position: sticky; top: 0; z-index: 40; display: flex; align-items: center; gap: 20px; min-height: 60px; padding: 0 24px; border-bottom: 1px solid var(--si-line); background: rgb(var(--si-bg-rgb) / .86); backdrop-filter: saturate(160%) blur(14px); -webkit-backdrop-filter: saturate(160%) blur(14px); }
 .si-topbar .si-brand img { display: block; width: auto; height: 28px; }
-.si-topnav { display: flex; gap: 2px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
-.si-topnav a { display: inline-flex; flex-shrink: 0; align-items: center; height: 34px; padding: 0 12px; border-radius: 10px; color: var(--si-muted); font-size: 14px; font-weight: 550; text-decoration: none; transition: background-color .18s, color .18s; }
-.si-topnav a:hover, .si-topnav a[aria-current="page"] { color: var(--si-text); background: var(--si-surface-2); }
+.si-topnav:where(:not(.side-menu, .tabbar)) { display: flex; gap: 2px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.si-topnav:where(:not(.side-menu, .tabbar)) a { display: inline-flex; flex-shrink: 0; align-items: center; height: 34px; padding: 0 12px; border-radius: 10px; color: var(--si-muted); font-size: 14px; font-weight: 550; text-decoration: none; transition: background-color .18s, color .18s; }
+.si-topnav:where(:not(.side-menu, .tabbar)) a:hover, .si-topnav:where(:not(.side-menu, .tabbar)) a[aria-current="page"] { color: var(--si-text); background: var(--si-surface-2); }
 .si-topbar-end { display: flex; align-items: center; gap: 10px; margin-left: auto; }
 @media (max-width: 760px) {
     .hide-sm { display: none !important; }
     .si-topbar { flex-wrap: wrap; gap: 8px 12px; padding: 10px 16px 6px; }
     .si-topbar .si-brand img { height: 26px; }
-    .si-topnav { order: 3; width: 100%; margin: 0 -4px; }
-    .si-topnav a { padding: 0 8px; font-size: 13px; }
+    .si-topnav:where(:not(.side-menu, .tabbar)) { order: 3; width: 100%; margin: 0 -4px; }
+    .si-topnav:where(:not(.side-menu, .tabbar)) a { padding: 0 8px; font-size: 13px; }
 }
 
 /* scrollbars and focus */

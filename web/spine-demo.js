@@ -82,6 +82,17 @@
         },
     ];
 
+    function recorded(kind, extract) {
+        return legacyEntries.filter((row) => row.kind === kind && Number.isFinite(extract(row.payload)))
+            .map((row) => ({ date: row.recorded_at, value: extract(row.payload), entry_id: row.id, comparable: false }))
+            .sort((a,b) => a.date.localeCompare(b.date));
+    }
+    const demoTrends = {
+        dr_ll: recorded("dr", (p) => p.angles?.LL),
+        clinical_cobb: recorded("clinical", (p) => p.cobb_angle),
+        checkin_pain: recorded("checkin", (p) => p.pain_score),
+        video_positive: recorded("video", (p) => p.protocol_quality),
+    };
     const workspace = {
         demo: true,
         case: { id: "demo-adult-spine-001", title: "演示病例 · 腰背随访", care_scope: "adult_spine_followup", created_at: "2026-02-10", role: "owner" },
@@ -120,11 +131,11 @@
         ],
         knowledge: { review_counts: { reference_pending_clinical_review: 0 } },
         demo_insights: {
-            trend: { label: "最近 4 次状态打卡 · 疼痛自评", unit: "/10", values: [{ date: "05.20", value: 5 }, { date: "06.06", value: 4 }, { date: "07.12", value: 3.5 }, { date: "08.26", value: 3 }] },
+            trend: { label: "状态打卡 · 疼痛自评", unit: "/10", values: demoTrends.checkin_pain.map((p) => ({ date: p.date.slice(5).replace("-", "."), value: p.value })) },
             analysis: [
                 { label: "问卷分流", value: "常规随访", note: "填写确认、疼痛和活动受限已填写；问卷内 8 项高优先级信号均未选中。" },
                 { label: "资料完整性", value: "5 / 5 模态", note: "问卷、影像、体表、动作质控与康复记录均已载入。" },
-                { label: "可比较趋势", value: "3 条", note: "疼痛、活动受限、同协议 LL / Cobb 记录可按时间查看。" },
+                { label: "原始测量", value: "逐条查看", note: "缺少完整比较条件时仅展示原值。" },
                 { label: "康复执行", value: "12 / 16 次", note: "示例计划处于进行中；每次完成均保留停止条件。" },
             ],
             interpretation: "演示中的变化仅用于呈现病例时间线、质量状态与可比较约束；不表示疗效保证，也不能替代线下诊断。",
@@ -136,12 +147,7 @@
         profile: { display_name: "演示用户", birth_date: "1992-04-18", sex: "female", height_cm: 165, weight_kg: 58, clinician_note: "演示档案：问卷、指标、趋势和任务状态为模拟记录；下方图像为本地授权展示材料，不上传、不外发，不能替代专业判读。", updated_at: "2026-08-26" },
         entries: legacyEntries,
         overview: { total_entries: legacyEntries.length, counts: { rgb: 1, dr: 2, video: 1, surface: 1, clinical: 1, checkin: 2 }, latest_entry: legacyEntries[0] },
-        trends: {
-            dr_ll: [{ date: "2026-02-14", value: 41.6, entry_id: "demo-dr-feb" }, { date: "2026-06-18", value: 42.3, entry_id: "demo-dr-jun" }, { date: "2026-08-22", value: 43.1, entry_id: "demo-clinical-aug" }],
-            clinical_cobb: [{ date: "2026-02-15", value: 22.4, entry_id: "demo-dr-feb" }, { date: "2026-06-19", value: 21.2, entry_id: "demo-dr-jun" }, { date: "2026-08-22", value: 20.6, entry_id: "demo-clinical-aug" }],
-            checkin_pain: [{ date: "2026-05-20", value: 5, entry_id: "demo-checkin-may" }, { date: "2026-06-06", value: 4, entry_id: "demo-dr-jun" }, { date: "2026-07-12", value: 3.5, entry_id: "demo-video-aug" }, { date: "2026-08-26", value: 3, entry_id: "demo-checkin-aug" }],
-            video_positive: [{ date: "2026-06-16", value: 0.86, entry_id: "demo-rgb-jun" }, { date: "2026-08-20", value: 0.94, entry_id: "demo-video-aug" }],
-        },
+        trends: demoTrends,
     };
 
     function isExplicit() { return query().get("demo") === "1" || query().get("mode") === "demo"; }
@@ -150,7 +156,7 @@
     function useWorkspace() { return isExplicit(); }
     function usePersonalCase() { return isExplicit(); }
     function decorateLinks(root = document) {
-        root.querySelectorAll("[data-demo-link]").forEach((link) => {
+        root.querySelectorAll("a[data-demo-link][href]").forEach((link) => {
             const target = new URL(link.getAttribute("href"), global.location.href);
             if (isSuppressed()) {
                 target.searchParams.set("mode", "real");
@@ -160,7 +166,7 @@
                 target.searchParams.set("demo", "1");
                 target.searchParams.delete("mode");
             }
-            link.setAttribute("href", `${target.pathname.split("/").pop()}${target.search}`);
+            link.setAttribute("href", `${target.pathname.split("/").pop()}${target.search}${target.hash}`);
         });
     }
     function revealBanner(root = document) {

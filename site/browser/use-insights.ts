@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ApiError, InsightsClient } from "./dashboard-api";
-import { makeDemoInsights, type DashboardContext, type DateRange, type Insights } from "./dashboard-model";
+import { makeDemoInsights, takeInitialInsights, type DashboardContext, type DateRange, type Insights } from "./dashboard-model";
 
 interface Snapshot { key: string; data: Insights | null; error: string; loading: boolean; updated: Date | null; denied: boolean }
 export function useInsights(context: DashboardContext, range: DateRange, automatic: boolean, revision: number) {
@@ -21,7 +21,8 @@ export function useInsights(context: DashboardContext, range: DateRange, automat
       try {
         if (context.error) throw new Error(context.error);
         if (!context.caseId) throw new Error("病例尚未载入，请刷新页面后重试。");
-        const data = context.demo ? makeDemoInsights(context.demoCase, range) : await client.current!.load(context.caseId, range, controller.signal);
+        const data = context.demo ? makeDemoInsights(context.demoCase, range)
+          : takeInitialInsights(context, range, revision) ?? await client.current!.load(context.caseId, range, controller.signal);
         if (controller.signal.aborted) return;
         interval = data.refresh_after_seconds * 1000;
         if (data.permissions.read_only && !context.demo) window.dispatchEvent(new CustomEvent("spineinsight:case-access-state", { detail: { caseId: context.caseId, state: "restricted" } }));

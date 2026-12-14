@@ -48,7 +48,7 @@ class ProxyFixture(FakeUpstream):
 
 class TerminalTests(unittest.TestCase):
     def setUp(self):
-        self.temp = tempfile.TemporaryDirectory(dir=Path.cwd() / '.runtime')
+        self.temp = tempfile.TemporaryDirectory()
         self.server = terminal.TerminalServer(('127.0.0.1', 0), self.temp.name, FakeUpstream(), tempdir=self.temp.name)
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         self.thread.start()
@@ -399,7 +399,7 @@ class PureTests(unittest.TestCase):
                    if path.is_file() and not path.is_symlink() and path.suffix.lower() in terminal.PUBLIC_SUFFIXES
                    and not any(part.startswith('.') or part in {'redesign-demo', 'tests', 'node_modules'}
                                for part in path.relative_to(web).parts)]
-        with tempfile.TemporaryDirectory(dir=Path.cwd() / '.runtime') as directory:
+        with tempfile.TemporaryDirectory() as directory:
             manifest = Path(directory) / 'manifest.json'
             manifest.write_text(json.dumps(entries), encoding='utf-8')
             self.assertEqual(terminal.load_manifest(directory), frozenset(entries))
@@ -440,17 +440,26 @@ class PureTests(unittest.TestCase):
         self.assertIn("'sha256-" + digest + "'", policy)
         full, _ = terminal.inject_terminal_html(source, '/health-home.html', 'terminal_view=full')
         self.assertIn(b'dashboard/health-dashboard.js', full)
-        self.assertIn(b'/terminal/utilities.css', full)
+        # The new dashboard and personal reader use their own CSS. Only pages
+        # that still use runtime Tailwind need the compiled terminal utilities.
+        self.assertNotIn(b'/terminal/utilities.css', full)
+        self.assertIn(b'health-home.css', full)
         self.assertNotIn(b'tailwind.min.js', full)
-        for page in ['personal-workspace.html', 'personal-case.html', 'workspace.html']:
+        for page in ['personal-case.html', 'workspace.html']:
             html, _ = terminal.inject_terminal_html((web / page).read_bytes(), '/' + page)
             self.assertIn(b'/terminal/utilities.css', html)
             self.assertNotIn(b'tailwind.min.js', html)
             self.assertNotIn(b'tailwind-theme.js', html)
             self.assertLess(html.index(b'terminal-first-paint'), html.index(b'<body'))
             self.assertLess(html.index(b'/terminal/utilities.css'), html.index(b'/terminal/refined.css'))
-        gait, _ = terminal.inject_terminal_html((web / 'gait-workspace.html').read_bytes(), '/gait-workspace.html')
-        self.assertNotIn(b'/terminal/utilities.css', gait)
+        for page, css in [('gait-workspace.html', b'gait-workspace.css'),
+                          ('personal-workspace.html', b'reader-personal.css')]:
+            html, _ = terminal.inject_terminal_html((web / page).read_bytes(), '/' + page)
+            self.assertIn(css, html)
+            self.assertNotIn(b'/terminal/utilities.css', html)
+            self.assertNotIn(b'tailwind.min.js', html)
+            self.assertNotIn(b'tailwind-theme.js', html)
+            self.assertLess(html.index(b'terminal-first-paint'), html.index(b'<body'))
 
     def test_actual_workspaces_keep_all_inline_script_hashes(self):
         web = Path(__file__).resolve().parents[1] / 'web'

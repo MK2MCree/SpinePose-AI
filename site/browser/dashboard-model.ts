@@ -22,7 +22,7 @@ export interface Member {
 }
 export interface MemberList { members: Member[]; supported_roles: string[]; can_manage_members: boolean }
 export interface DateRange { start: string; end: string }
-export interface DashboardContext { caseId: string; demo: boolean; demoCase?: unknown; error?: string }
+export interface DashboardContext { caseId: string; demo: boolean; demoCase?: unknown; role?: string; initialInsights?: unknown; error?: string }
 
 export const kindLabels: Record<string, string> = { dr: "DR / X 光", rgb: "体表 RGB", clinical: "临床记录", checkin: "状态打卡", video: "步态视频", surface: "体表资料", questionnaire: "健康问卷" };
 export const stateLabels: Record<string, string> = { draft: "待确认", queued: "排队中", running: "处理中", completed: "已完成", needs_review: "待复核", failed: "失败", cancelled: "已取消", prepared: "待分析", rejected: "需重采", pending: "待处理", resolved: "已解决", approved: "已通过", uploading: "上传中", confirmed: "已确认", cancelling: "取消中" };
@@ -45,10 +45,28 @@ function array(value: unknown): unknown[] {
   if (!Array.isArray(value)) throw new Error("服务返回的列表格式不正确，请刷新重试。");
   return value;
 }
+// Consume at most once. Never use embedded data across cases, ranges or roles.
+export function takeInitialInsights(context: DashboardContext, range: DateRange, revision: number): Insights | null {
+  const raw = context.initialInsights;
+  if (raw === undefined) return null;
+  delete context.initialInsights;
+  if (!raw || context.demo || revision !== 0 || range.start || range.end || !context.role) return null;
+  try {
+    const data = parseInsights({ insights: raw });
+    if (data.case_id !== context.caseId || data.case.role !== context.role) return null;
+    if (data.range.start_date || data.range.end_date) return null;
+    if (context.role === "researcher" && !data.permissions.read_only) return null;
+    return data;
+  } catch {
+    return null;
+  }
+}
+
 export function parseInsights(value: unknown): Insights {
   const data = object(object(value).insights), summary = object(data.summary), coverage = object(data.coverage);
   const caseData = object(data.case), permissions = object(data.permissions), range = object(data.range);
   if (!string(data.case_id) || !string(caseData.id)) throw new Error("服务未返回病例标识。");
+  if (data.case_id !== caseData.id) throw new Error("返回的病例标识不一致。");
   return {
     case_id: string(data.case_id), case: { id: string(caseData.id), title: string(caseData.title), role: string(caseData.role) },
     permissions: { can_manage_members: boolean(permissions.can_manage_members), read_only: boolean(permissions.read_only) },

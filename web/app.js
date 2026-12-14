@@ -6,6 +6,12 @@ const STATUS_TONES = { "#8A8F98": "muted", "#EF4444": "danger", "#22C55E": "succ
 const app = {
     mode: "xray",
     currentImageId: null,
+    imageRevision: 0,
+    pseudoStatusRevision: 0,
+    batchRevision: { xray: 0, rgb: 0 },
+    batchImageRevision: { xray: null, rgb: null },
+    dicomScale: false,
+    hasMeasurement: false,
     currentImageFilename: "",
     currentImageOrigin: "upload",
     pendingExamImages: new Map(),
@@ -17,6 +23,9 @@ const app = {
 
     reportAudience: "doctor",
     reportAiEnabled: false,
+    reportAiScope: null,
+    reportScaleMissing: false,
+    pendingPdf: null,
     reportAiReady: false,
     reportAiModel: "--",
 
@@ -51,10 +60,10 @@ const app = {
         this.updateReportAudienceButtons();
         this.updatePseudoCTModeButtons();
         this.initPanZoom();
+        this.reader = window.ReaderWorkspace.mount(this);
         this.initDragAndDrop();
         this.initWindowingSliders();
         this.fetchReportAIStatus();
-        this.fetchPseudoCTStatus(false);
         this.renderXrayBatchList();
         this.renderRGBBatchList();
         this.renderBatchProgress(null, null);
@@ -222,7 +231,15 @@ const app = {
             };
         };
 
-        const handleSlider = debounce(() => this.updateWindowing(), 180);
+        const windowChange = debounce((revision, id) => {
+            if (id && revision === this.imageRevision && id === this.currentImageId) this.updateWindowing();
+        }, 180);
+        const handleSlider = () => {
+            this.retireMeasurement();
+            this.updateXrayMetrics(null, null);
+            this.setStatus("正在调整窗宽窗位…", "#5E6AD2");
+            windowChange(++this.imageRevision, this.currentImageId);
+        };
 
         wlSlider.addEventListener("input", () => {
             wlVal.innerText = wlSlider.value;
@@ -235,7 +252,55 @@ const app = {
         });
     },
 
+    currentCaseId() {
+        return window.MindSpineCaseContext?.id?.() || new URLSearchParams(window.location.search).get("case_id");
+    },
+
+    reportScope() {
+        return JSON.stringify([this.currentCaseId(), this.currentImageId, this.imageRevision]);
+    },
+
+    resetReportChoice() {
+        this.pendingPdf = null;
+        this.reportAiScope = null;
+        this.reportAiEnabled = false;
+        this.updateReportAudienceButtons();
+    },
+
+    retireMeasurement() {
+        this.hasMeasurement = false;
+        this.reportScaleMissing = false;
+        this.reader?.retire();
+        const basis = this.el("scale-basis");
+        if (basis) basis.textContent = "只有与原片等距像素间距一致的比例才用于毫米换算。";
+        this.resetReportChoice();
+    },
+
+    invalidateImage() {
+        // Hand off the entire display, the file id, the measurement and the scale together.
+        ++this.imageRevision;
+        this.currentImageId = null;
+        this.retireMeasurement();
+        this.currentImageFilename = "";
+        this.currentImageOrigin = "upload";
+        this.mirrorX = 1;
+        const panel = this.el("dicom-settings");
+        panel?.classList.add("hidden");
+        panel?.classList.remove("flex");
+        const scale = this.el("scale-input");
+        if (scale && this.dicomScale) scale.value = scale.defaultValue || "1.5";
+        this.dicomScale = false;
+        this.updateDisplay(null, null);
+        this.updateXrayMetrics(null, null);
+        this.updateRGBMetrics(null);
+        window.resetPanZoom?.();
+    },
+
     setMode(newMode, options = {}) {
+        if (newMode !== this.mode) {
+            this.invalidateImage();
+            ++this.pseudoStatusRevision;
+        }
         const preservePseudoCT = !!options.preservePseudoCT;
         const savedPseudoCT = preservePseudoCT
             ? {
@@ -245,6 +310,7 @@ const app = {
             : null;
 
         this.mode = newMode;
+        this.reader?.setMode(newMode);
 
         const mapping = {
             xray: { tab: "tab-xray", panel: "panel-xray", metrics: "metrics-xray" },
@@ -314,6 +380,7 @@ const app = {
     },
 
     getReportAudienceHint(audience) {
+        if (this.reportScaleMissing) return "本地报告保留可用角度，节段位移未测量，不提供毫米值。";
         if (audience === "personal") {
             if (this.reportAiEnabled && this.reportAiReady) {
                 return "当前会在个人版 PDF 后追加一页 AI 润色解读（由 DeepSeek 生成）。";
@@ -324,7 +391,9 @@ const app = {
     },
 
     setReportAudience(audience) {
-        this.reportAudience = audience === "personal" ? "personal" : "doctor";
+        const next = audience === "personal" ? "personal" : "doctor";
+        if (this.reportAudience !== next) this.pendingPdf = null;
+        this.reportAudience = next;
         this.updateReportAudienceButtons();
         this.setStatus(`报告版本已切换为${this.getReportAudienceLabel(this.reportAudience)}`, "#8A8F98");
     },
@@ -352,13 +421,21 @@ const app = {
     },
 
     toggleReportAI() {
+        if (this.reportScaleMissing) {
+            this.setStatus("本片比例尺未核对，可导出本地报告。", "#F59E0B");
+            return;
+        }
         if (!this.reportAiReady) {
             this.setStatus("AI 润色尚未开启，请联系管理员在服务端配置", "#F59E0B");
             return;
         }
         if (!this.reportAiEnabled) {
+            if (!this.currentImageId || !this.hasMeasurement || this.mode !== "xray") {
+                this.setStatus("请先完成本片测算，再决定是否启用个人报告的 AI 解读。", "#F59E0B");
+                return;
+            }
             const accepted = window.confirm(
-                "开启后，系统会把当前病例的测量角度、滑脱结果和分析模式发送给 DeepSeek 生成个人版解读；不会发送原始影像或文件名。是否同意？"
+                "仅对本片这次测算生效。导出个人版报告时，系统会将测量角度、滑脱结果和分析模式发送给配置的 AI 服务。不会发送原始影像或文件名。是否同意？"
             );
             if (!accepted) {
                 this.setStatus("已取消 AI 润色", "#8A8F98");
@@ -366,6 +443,8 @@ const app = {
             }
         }
         this.reportAiEnabled = !this.reportAiEnabled;
+        this.reportAiScope = this.reportAiEnabled ? this.reportScope() : null;
+        this.pendingPdf = null;
         this.updateReportAudienceButtons();
         this.setStatus(this.reportAiEnabled ? "AI 润色已开启" : "AI 润色已关闭", "#8A8F98");
     },
@@ -385,6 +464,7 @@ const app = {
         if (personalBtn) {
             personalBtn.className = this.reportAudience === "personal" ? this.classActiveMiniTab : this.classInactiveMiniTab;
         }
+        this.reader?.audience();
         if (hintEl) {
             hintEl.innerText = this.getReportAudienceHint(this.reportAudience);
         }
@@ -395,8 +475,12 @@ const app = {
         }
 
         if (aiBtn) {
-            aiBtn.disabled = !this.reportAiReady;
-            if (this.reportAiReady && this.reportAiEnabled) {
+            aiBtn.setAttribute?.("aria-pressed", String(this.reportAiEnabled));
+            aiBtn.disabled = !this.reportAiReady || this.reportScaleMissing;
+            if (this.reportScaleMissing) {
+                aiBtn.className = "w-full py-2.5 border border-white/10 rounded-xl text-sm text-si-muted cursor-not-allowed";
+                aiBtn.innerText = "仅提供本地报告";
+            } else if (this.reportAiReady && this.reportAiEnabled) {
                 aiBtn.className = "w-full py-2.5 bg-si-primary hover:bg-si-primary-hover text-si-on-primary rounded-xl text-sm font-medium transition-all";
                 aiBtn.innerHTML = `<i class="fa-solid fa-sparkles mr-2"></i>AI 润色：已开启`;
             } else if (this.reportAiReady) {
@@ -409,7 +493,9 @@ const app = {
         }
 
         if (aiHintEl) {
-            if (!this.reportAiReady) {
+            if (this.reportScaleMissing) {
+                aiHintEl.innerText = "比例尺未核对，不请求外部解读。";
+            } else if (!this.reportAiReady) {
                 aiHintEl.innerText = "AI 润色由管理员在服务端开启后可用，不影响测算与报告导出。";
             } else if (this.reportAudience === "doctor") {
                 aiHintEl.innerText = "AI 润色仅作用于个人版报告。";
@@ -432,6 +518,7 @@ const app = {
     },
 
     setPseudoCTInferenceMode(nextMode) {
+        ++this.imageRevision;
         this.pseudoctInferenceMode = nextMode === PSEUDOCT_MODE_SOURCE ? PSEUDOCT_MODE_SOURCE : PSEUDOCT_MODE_TRANSFER;
         this.updatePseudoCTModeButtons();
         this.clearPseudoCTResults(true);
@@ -662,6 +749,7 @@ const app = {
                 return;
             }
             this.xrayBatchFiles = validFiles;
+            this.reader?.showBatch();
             this.xrayBatchInputFolderName = this.getFolderNameFromFiles(validFiles);
             this.xrayBatchJob = null;
             this.selectedXrayBatchIndex = -1;
@@ -750,11 +838,15 @@ const app = {
         files.forEach((file) => formData.append("files", file, file.name));
         this.buildRelativePathList(files).forEach((relPath) => formData.append("relative_paths", relPath));
 
+        this.stopBatchPolling("xray");
+        this.batchImageRevision.xray = ++this.imageRevision;
+        const revision = this.batchRevision.xray;
         try {
             const data = await this.fetchJson("/api/xray/batch/start", {
                 method: "POST",
                 body: formData,
             });
+            if (revision !== this.batchRevision.xray) return;
 
             if (data.code !== 200 || !data.job) {
                 this.renderBatchProgress(null, null);
@@ -766,6 +858,7 @@ const app = {
             this.startBatchPolling("xray", data.job.job_id);
             this.setStatus(`X 光文件夹已导入，共 ${data.job.total} 张，正在统一朝左`, "#5E6AD2");
         } catch (error) {
+            if (revision !== this.batchRevision.xray) return;
             console.error(error);
             this.renderBatchProgress(null, null);
             this.setStatus("X 光批处理请求失败", "#EF4444");
@@ -792,11 +885,15 @@ const app = {
         files.forEach((file) => formData.append("files", file, file.name));
         this.buildRelativePathList(files).forEach((relPath) => formData.append("relative_paths", relPath));
 
+        this.stopBatchPolling("rgb");
+        this.batchImageRevision.rgb = ++this.imageRevision;
+        const revision = this.batchRevision.rgb;
         try {
             const data = await this.fetchJson("/api/rgb/batch/start", {
                 method: "POST",
                 body: formData,
             });
+            if (revision !== this.batchRevision.rgb) return;
 
             if (data.code !== 200 || !data.job) {
                 this.renderBatchProgress(null, null);
@@ -808,6 +905,7 @@ const app = {
             this.startBatchPolling("rgb", data.job.job_id);
             this.setStatus(`RGB 文件夹已导入，共 ${data.job.total} 张，正在朝左化 + ROI 识别 + 自动裁剪`, "#5E6AD2");
         } catch (error) {
+            if (revision !== this.batchRevision.rgb) return;
             console.error(error);
             this.renderBatchProgress(null, null);
             this.setStatus("RGB 批处理请求失败", "#EF4444");
@@ -816,11 +914,13 @@ const app = {
 
     startBatchPolling(kind, jobId) {
         this.stopBatchPolling(kind);
+        const revision = this.batchRevision[kind];
 
         const poll = async () => {
             let finished = false;
             try {
                 const data = await this.fetchJson(`/api/batch_jobs/${jobId}`, { timeoutMs: 15000 });
+                if (revision !== this.batchRevision[kind]) return;
                 if (data.code !== 200 || !data.job) {
                     finished = data.code === 404;
                 } else {
@@ -840,6 +940,7 @@ const app = {
                 console.error(error);
             }
 
+            if (revision !== this.batchRevision[kind]) return;
             if (finished) {
                 this.stopBatchPolling(kind);
             } else {
@@ -851,7 +952,8 @@ const app = {
     },
 
     stopBatchPolling(kind) {
-        if (this.batchPollers[kind]) {
+        ++this.batchRevision[kind];
+        if (this.batchPollers[kind] !== null) {
             window.clearTimeout(this.batchPollers[kind]);
             this.batchPollers[kind] = null;
         }
@@ -875,7 +977,7 @@ const app = {
                 const firstSuccessIndex = job.items.findIndex((item) => item.status === "success");
                 if (firstSuccessIndex >= 0) {
                     this.selectedXrayBatchIndex = firstSuccessIndex;
-                    if (this.mode === "xray") {
+                    if (this.mode === "xray" && this.batchImageRevision.xray === this.imageRevision) {
                         this.previewXrayBatchItem(firstSuccessIndex);
                     }
                 }
@@ -888,7 +990,7 @@ const app = {
                 const firstSuccessIndex = job.items.findIndex((item) => item.status === "success");
                 if (firstSuccessIndex >= 0) {
                     this.selectedRgbBatchIndex = firstSuccessIndex;
-                    if (this.mode === "rgb") {
+                    if (this.mode === "rgb" && this.batchImageRevision.rgb === this.imageRevision) {
                         this.previewRGBBatchItem(firstSuccessIndex);
                     }
                 }
@@ -1085,6 +1187,7 @@ const app = {
             return;
         }
 
+        if (this.mode === "xray") this.invalidateImage();
         this.setMode("xray");
         this.updateDisplay(item.oriented_url || item.preview_url || "", null, "批量朝左结果", "");
         this.updateXrayMetrics(null, null);
@@ -1106,6 +1209,7 @@ const app = {
             return;
         }
 
+        if (this.mode === "rgb") this.invalidateImage();
         this.setMode("rgb");
 
         const mainSrc = item.crop_url || item.detected_url || item.left_url || "";
@@ -1415,11 +1519,14 @@ const app = {
         formData.append("file", file);
         formData.append("mode", this.mode);
 
+        this.invalidateImage();
+        const revision = this.imageRevision;
         try {
             const data = await this.fetchJson("/api/upload", {
                 method: "POST",
                 body: formData,
             });
+            if (revision !== this.imageRevision) return;
 
             if (data.code !== 200) {
                 this.setStatus(`解析失败: ${data.message}`, "#EF4444");
@@ -1443,6 +1550,7 @@ const app = {
 
             this.setStatus("图像加载成功，等待分析", "#22C55E");
         } catch (error) {
+            if (revision !== this.imageRevision) return;
             console.error(error);
             this.setStatus("网络请求异常", "#EF4444");
         }
@@ -1454,18 +1562,27 @@ const app = {
             return;
         }
 
+        const scale = Number(this.el("scale-input")?.value ?? 1.5);
+        if (!Number.isFinite(scale) || scale < 0.1 || scale > 10) {
+            this.setStatus("请检查比例尺，范围为 0.1 到 10 px/mm。", "#EF4444");
+            return;
+        }
+        this.retireMeasurement();
+        this.updateXrayMetrics(null, null);
         this.setStatus("正在进行 X 光左右判断与关键点测算...", "#5E6AD2");
-        const scale = parseFloat(this.el("scale-input")?.value || "1.5") || 1.5;
         const imageId = this.currentImageId;
         const filename = this.currentImageFilename;
         const origin = this.currentImageOrigin;
+        const activeCase = this.currentCaseId();
 
+        const revision = ++this.imageRevision;
         try {
             const data = await this.fetchJson("/api/xray", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ id: this.currentImageId, scale }),
             });
+            if (revision !== this.imageRevision || activeCase !== this.currentCaseId()) return;
 
             if (data.code !== 200) {
                 this.setStatus(`测算失败: ${data.message}`, "#EF4444");
@@ -1478,16 +1595,20 @@ const app = {
                 "X光测算结果",
                 this.buildXrayInputLabel(data)
             );
-            this.updateXrayMetrics(data.angles, data.slips);
+            this.hasMeasurement = data.detected !== false && Boolean(data.angles);
+            this.showScaleBasis(data.calibration);
+            this.updateXrayMetrics(data.angles, data.slips, data.calibration);
             const saved = origin === "upload" ? await this.saveDoctorExamResult(data, { imageId, filename, scale }) : null;
+            if (revision !== this.imageRevision) return;
             const archiveNote = saved === true ? " 已保留至本次检查。" : saved === false ? " 检查记录未保存，可再次测算重试。" : "";
 
             if (data.detected === false) {
                 this.setStatus((data.message || "当前图像未检出可测量关键点") + archiveNote, "#F59E0B");
             } else {
-                this.setStatus((data.message || "测算完成") + archiveNote, saved === false ? "#F59E0B" : "#22C55E");
+                this.setStatus((data.message || "测算完成") + archiveNote, (saved === false || data.calibration?.calibrated === false) ? "#F59E0B" : "#22C55E");
             }
         } catch (error) {
+            if (revision !== this.imageRevision) return;
             console.error(error);
             this.setStatus("网络请求异常", "#EF4444");
         }
@@ -1505,14 +1626,19 @@ const app = {
             title: "医生工作台 · DR / X 光测算",
             summary: measured ? "DR / X 光影像已完成关键点测算。" : (result.message || "未检出可测量关键点。"),
             source_filename: filename || "",
-            payload: { image_id: imageId, detected: measured, angles: result.angles || {}, slips: Array.isArray(result.slips) ? result.slips : [], scale, source: "doctor_workspace" },
+            payload: { image_id: imageId, detected: measured, angles: result.angles || {}, slips: Array.isArray(result.slips) ? result.slips : [],
+                scale: result.calibration?.pixels_per_mm ?? null,
+                calibration: result.calibration || { calibrated: false }, source: "doctor_workspace" },
         };
         const pending = (async () => {
             try {
                 const data = await this.fetchJson("/api/personal-case/entries", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(entry) });
                 if (data.code !== 200) return false;
                 const assignedCase = data.entry?.case_id || data.case_id;
-                if (assignedCase) window.MindSpineCaseContext?.setCaseId?.(assignedCase);
+                const activeCase = window.MindSpineCaseContext?.id?.() || new URLSearchParams(window.location.search).get("case_id");
+                if (assignedCase && this.currentImageId === imageId && activeCase === caseId) {
+                    window.MindSpineCaseContext?.setCaseId?.(assignedCase);
+                }
                 return true;
             } catch { return false; }
             finally { this.pendingExamImages.delete(key); }
@@ -1529,12 +1655,14 @@ const app = {
 
         this.setStatus("正在检测脊柱 ROI...", "#5E6AD2");
 
+        const revision = ++this.imageRevision;
         try {
             const data = await this.fetchJson("/api/rgb", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ id: this.currentImageId }),
             });
+            if (revision !== this.imageRevision) return;
 
             if (data.code !== 200) {
                 this.setStatus(`检测失败: ${data.message}`, "#EF4444");
@@ -1545,6 +1673,7 @@ const app = {
             this.updateRGBMetrics(data.rgb_metrics);
             this.setStatus("检测完成", "#22C55E");
         } catch (error) {
+            if (revision !== this.imageRevision) return;
             console.error(error);
             this.setStatus("网络请求异常", "#EF4444");
         }
@@ -1556,12 +1685,14 @@ const app = {
             return;
         }
 
+        const revision = ++this.imageRevision;
         try {
             const data = await this.fetchJson("/api/crop", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ id: this.currentImageId }),
             });
+            if (revision !== this.imageRevision) return;
             if (data.code !== 200) {
                 this.setStatus("当前没有可裁剪的 ROI", "#EF4444");
                 return;
@@ -1570,6 +1701,7 @@ const app = {
             this.updateDisplay(data.main_img_b64, data.sub_img_b64, "裁剪后图像", "检测结果");
             this.setStatus("裁剪成功", "#22C55E");
         } catch (error) {
+            if (revision !== this.imageRevision) return;
             console.error(error);
             this.setStatus(error.message || "网络请求异常", "#EF4444");
         }
@@ -1580,20 +1712,30 @@ const app = {
             return;
         }
 
+        this.retireMeasurement();
         const wl = parseFloat(this.el("wl-slider")?.value || "0");
         const ww = parseFloat(this.el("ww-slider")?.value || "0");
 
+        const revision = ++this.imageRevision;
         try {
             const data = await this.fetchJson("/api/windowing", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ id: this.currentImageId, wl, ww }),
             });
+            if (revision !== this.imageRevision) return;
 
             if (data.code === 200) {
                 this.updateDisplay(data.main_img_b64, null, "窗宽窗位调整结果", "");
+                this.hasMeasurement = false;
+                this.updateXrayMetrics(null, null);
+                this.setStatus("窗宽窗位已更新，请重新测算。", "#5E6AD2");
+            } else {
+                this.setStatus(data.message || "窗宽窗位调整失败，请重试。", "#EF4444");
             }
         } catch (error) {
+            if (revision !== this.imageRevision) return;
+            this.setStatus("窗宽窗位调整失败，请重试。", "#EF4444");
             console.error(error);
         }
     },
@@ -1603,11 +1745,22 @@ const app = {
             this.setStatus("GitHub Pages 为静态展示版；PDF 报告请在本机完整版中生成", "#F59E0B");
             return;
         }
-        if (!this.currentImageId || this.mode !== "xray") {
+        if (!this.currentImageId || this.mode !== "xray" || !this.hasMeasurement) {
             this.setStatus("请先完成 X 光测算", "#EF4444");
             return;
         }
 
+        if (this.reader && !this.reader.isReviewed()) {
+            this.reader.check();
+            return;
+        }
+        const scope = this.reportScope();
+        if (this.reportAudience === "personal" && this.reportAiEnabled && this.reportAiScope !== scope) {
+            this.resetReportChoice();
+            this.setStatus("病例或影像已变化，请重新核对后再选择是否开启 AI 解读。", "#F59E0B");
+            return;
+        }
+        if (this.pendingPdf?.scope === scope && this.pendingPdf.audience === this.reportAudience) return;
         const params = new URLSearchParams();
         params.set("audience", this.reportAudience);
         params.set("id", this.currentImageId);
@@ -1619,23 +1772,31 @@ const app = {
         }
 
         this.setStatus(`正在生成${label}...`, "#5E6AD2");
+        const job = { scope, audience: this.reportAudience };
+        this.pendingPdf = job;
+        const active = () => this.pendingPdf === job && scope === this.reportScope() && job.audience === this.reportAudience;
         try {
             const response = await fetch(`/api/export_pdf?${params.toString()}`, {
                 credentials: "same-origin",
             });
+            if (!active()) return;
             if (!response.ok) {
                 const contentType = response.headers.get("content-type") || "";
                 const payload = contentType.includes("application/json") ? await response.json() : null;
                 throw new Error(payload?.message || `报告生成失败（HTTP ${response.status}）`);
             }
             const blob = await response.blob();
+            if (!active()) return;
             const url = URL.createObjectURL(blob);
             this.downloadUrl(url, `${label.replaceAll(" ", "_")}_${Date.now()}.pdf`);
             window.setTimeout(() => URL.revokeObjectURL(url), 30000);
             this.setStatus(`${label}已导出`, "#22C55E");
         } catch (error) {
+            if (!active()) return;
             console.error(error);
             this.setStatus(error.message || "报告生成失败", "#EF4444");
+        } finally {
+            if (this.pendingPdf === job) this.pendingPdf = null;
         }
     },
 
@@ -1644,8 +1805,10 @@ const app = {
         const url = forceReload ? `/api/pseudoct/reload?${query}` : `/api/pseudoct/status?${query}`;
         const method = forceReload ? "POST" : "GET";
 
+        const revision = ++this.pseudoStatusRevision;
         try {
             const data = await this.fetchJson(url, { method });
+            if (revision !== this.pseudoStatusRevision) return;
             if (data.code === 200) {
                 this.updatePseudoCTService(data.service);
                 if (forceReload) {
@@ -1653,6 +1816,7 @@ const app = {
                 }
             }
         } catch (error) {
+            if (revision !== this.pseudoStatusRevision) return;
             console.error(error);
             this.updatePseudoCTService(null);
             this.setStatus("X光图服务不可用", "#EF4444");
@@ -1670,11 +1834,13 @@ const app = {
         formData.append("file", file);
         formData.append("mode", this.pseudoctInferenceMode);
 
+        const revision = ++this.imageRevision;
         try {
             const data = await this.fetchJson("/api/pseudoct/single", {
                 method: "POST",
                 body: formData,
             });
+            if (revision !== this.imageRevision) return;
 
             if (data.code !== 200 || !data.item) {
                 this.updatePseudoCTService(data.service || null);
@@ -1689,6 +1855,7 @@ const app = {
             this.previewPseudoCTItem(0);
             this.setStatus("X光图生成完成", "#22C55E");
         } catch (error) {
+            if (revision !== this.imageRevision) return;
             console.error(error);
             this.setStatus("X光图生成请求失败", "#EF4444");
         }
@@ -1705,11 +1872,13 @@ const app = {
         formData.append("mode", this.pseudoctInferenceMode);
         files.forEach((file) => formData.append("files", file, file.name));
 
+        const revision = ++this.imageRevision;
         try {
             const data = await this.fetchJson("/api/pseudoct/batch", {
                 method: "POST",
                 body: formData,
             });
+            if (revision !== this.imageRevision) return;
 
             if (data.code !== 200 || !Array.isArray(data.items) || data.items.length === 0) {
                 this.updatePseudoCTService(data.service || null);
@@ -1730,6 +1899,7 @@ const app = {
                 this.setStatus(`批量完成，共生成 ${data.items.length} 张`, "#22C55E");
             }
         } catch (error) {
+            if (revision !== this.imageRevision) return;
             console.error(error);
             this.setStatus("批量生成请求失败", "#EF4444");
         }
@@ -1739,6 +1909,7 @@ const app = {
         if (index < 0 || index >= this.pseudoctItems.length) {
             return;
         }
+        ++this.imageRevision;
         this.selectedPseudoCTIndex = index;
         this.previewPseudoCTCompare();
         this.renderPseudoCTBatchList();
@@ -1829,6 +2000,7 @@ const app = {
         const scale = parseFloat(this.el("scale-input")?.value || "1.5") || 1.5;
         this.setStatus("正在将当前X光图导入 X 光检测闭环...", "#5E6AD2");
 
+        const revision = ++this.imageRevision;
         try {
             const data = await this.fetchJson("/api/pseudoct/loop_to_xray", {
                 method: "POST",
@@ -1838,6 +2010,7 @@ const app = {
                     scale,
                 }),
             });
+            if (revision !== this.imageRevision) return;
 
             if (data.code !== 200) {
                 this.setStatus(`闭环分析失败: ${data.message || "未知错误"}`, "#EF4444");
@@ -1860,7 +2033,9 @@ const app = {
                 "X光测算结果",
                 this.buildXrayInputLabel(data)
             );
-            this.updateXrayMetrics(data.angles, data.slips);
+            this.hasMeasurement = data.detected !== false && Boolean(data.angles);
+            this.showScaleBasis(data.calibration);
+            this.updateXrayMetrics(data.angles, data.slips, data.calibration);
 
             if (data.detected === false) {
                 this.setStatus(data.message || "闭环图像未检出可测量关键点", "#F59E0B");
@@ -1868,6 +2043,7 @@ const app = {
                 this.setStatus(data.message || "已完成X光图检测闭环", "#22C55E");
             }
         } catch (error) {
+            if (revision !== this.imageRevision) return;
             console.error(error);
             this.setStatus("闭环分析请求失败", "#EF4444");
         }
@@ -1887,7 +2063,8 @@ const app = {
     clear() {
         this.stopBatchPolling("xray");
         this.stopBatchPolling("rgb");
-        this.currentImageId = null;
+        this.invalidateImage();
+        ++this.pseudoStatusRevision;
         this.xrayBatchJob = null;
         this.rgbBatchJob = null;
         this.xrayBatchFiles = [];
@@ -1897,10 +2074,6 @@ const app = {
         this.selectedXrayBatchIndex = -1;
         this.selectedRgbBatchIndex = -1;
         this.progressDismissed = false;
-        this.mirrorX = 1;
-        this.updateDisplay(null, null);
-        this.updateXrayMetrics(null, null);
-        this.updateRGBMetrics(null);
         this.clearPseudoCTResults(true);
         this.renderXrayBatchList();
         this.renderRGBBatchList();
@@ -1908,22 +2081,12 @@ const app = {
         this.updateRgbBatchFolderUI();
         this.renderBatchProgress(null, null);
 
-        const dicomPanel = this.el("dicom-settings");
-        if (dicomPanel) {
-            dicomPanel.classList.add("hidden");
-            dicomPanel.classList.remove("flex");
-        }
-
-        if (window.resetPanZoom) {
-            window.resetPanZoom();
-        }
-
         this.setStatus("工作区已清空", "#8A8F98");
     },
 
     saveImage() {
-        const mainImg = this.el("main-image");
-        const mainCard = this.el("main-image-card");
+        const mainImg = this.reader?.downloadTarget() || this.el("main-image");
+        const mainCard = mainImg?.closest?.(".plate") || this.el("main-image-card");
         if (!mainImg || !mainCard || !mainImg.src || mainCard.classList.contains("hidden")) {
             this.setStatus("当前没有可保存的图像", "#EF4444");
             return;
@@ -1955,7 +2118,7 @@ const app = {
                 mainImg.src = mainSrc;
                 mainCard.classList.remove("hidden");
             } else {
-                mainImg.src = "";
+                mainImg.removeAttribute("src");
                 mainCard.classList.add("hidden");
             }
         }
@@ -1965,7 +2128,7 @@ const app = {
                 subImg.src = subSrc;
                 subCard.classList.remove("hidden");
             } else {
-                subImg.src = "";
+                subImg.removeAttribute("src");
                 subCard.classList.add("hidden");
             }
         }
@@ -1997,6 +2160,7 @@ const app = {
                 subLabelEl.classList.add("hidden");
             }
         }
+        this.reader?.display(mainSrc, subSrc, mainLabel, subLabel);
     },
 
     updateDICOMUI(wl, ww, minV, maxV, autoScale) {
@@ -2011,6 +2175,7 @@ const app = {
 
         panel.classList.remove("hidden");
         panel.classList.add("flex");
+        this.dicomScale = true;
 
         const scaleInput = this.el("scale-input");
         const wlSlider = this.el("wl-slider");
@@ -2040,7 +2205,19 @@ const app = {
         }
     },
 
-    updateXrayMetrics(angles, slipList) {
+    showScaleBasis(calibration) {
+        this.reportScaleMissing = calibration?.calibrated !== true;
+        if (this.reportScaleMissing) this.resetReportChoice();
+        else this.updateReportAudienceButtons();
+        const hint = this.el("scale-basis");
+        if (hint) {
+            hint.textContent = this.reportScaleMissing
+                ? "未测量毫米距离。" + (calibration?.reason || "缺少像素间距依据") + "。"
+                : "原片等距像素间距已核对。未校正影像放大率。";
+        }
+    },
+
+    updateXrayMetrics(angles, slipList, calibration) {
         const valLL = this.el("val-ll");
         const valSSA = this.el("val-ss");
         const valHarrisonA = this.el("val-lca");
@@ -2053,58 +2230,39 @@ const app = {
             return;
         }
 
-        if (!angles) {
-            valLL.innerHTML = `--<span class="text-[12px] ml-0.5 opacity-70">°</span>`;
-            valSSA.innerHTML = `--<span class="text-[12px] ml-0.5 opacity-70">°</span>`;
-            valHarrisonA.innerHTML = `--<span class="text-[12px] ml-0.5 opacity-70">°</span>`;
-            valLCI.innerHTML = `--<span class="text-[11px] ml-0.5 opacity-70">mm</span>`;
-            valLLNear.innerHTML = `--<span class="text-[11px] ml-0.5 opacity-70">°</span>`;
-            valLLFar.innerHTML = `--<span class="text-[11px] ml-0.5 opacity-70">°</span>`;
-            slipContainer.innerHTML = `<p class="opacity-50 text-[10px] text-center mt-1">等待扫描...</p>`;
+        const verified = calibration?.calibrated === true;
+        const format = (value, unit = "°") => Number.isFinite(value) ? String(value) + unit : "—";
+        valLL.textContent = format(angles?.LL);
+        valSSA.textContent = format(angles?.SSA ?? angles?.SS);
+        valHarrisonA.textContent = format(angles?.HARRISON_A ?? angles?.LCA);
+        valLLNear.textContent = format(angles?.LL_NEAR);
+        valLLFar.textContent = format(angles?.LL_FAR);
+        valLCI.textContent = verified ? format(angles?.LCI, " mm") : "未测量";
+        this.reader?.measurements(this.hasMeasurement && angles, calibration);
+
+        slipContainer.replaceChildren();
+        if (!angles) return;
+        if (!verified) {
+            slipContainer.textContent = "节段位移未测量。" + (calibration?.reason || "缺少像素间距依据") + "。";
             return;
         }
-
-        const applyValue = (element, value, unit = "°") => {
-            if (value !== null && value !== undefined) {
-                element.innerHTML = `${value}<span class="text-[12px] ml-0.5 opacity-70">${unit}</span>`;
-            } else if (unit === "mm") {
-                element.innerHTML = `--<span class="text-[11px] ml-0.5 opacity-70">${unit}</span>`;
-            } else {
-                element.innerHTML = `--<span class="text-[12px] ml-0.5 opacity-70">${unit}</span>`;
-            }
-        };
-
-        applyValue(valLL, angles.LL, "°");
-        applyValue(valSSA, angles.SSA ?? angles.SS, "°");
-        applyValue(valHarrisonA, angles.HARRISON_A ?? angles.LCA, "°");
-        applyValue(valLCI, angles.LCI, "mm");
-        applyValue(valLLNear, angles.LL_NEAR, "°");
-        applyValue(valLLFar, angles.LL_FAR, "°");
-
-        if (!slipList || slipList.length === 0) {
-            slipContainer.innerHTML = `<p class="text-si-success text-[11px] mt-2 text-center">未见明显滑脱异常</p>`;
+        if (!Array.isArray(slipList) || !slipList.length) {
+            slipContainer.textContent = "本次没有可用的节段位移结果。";
             return;
         }
-
-        let html = "";
-        slipList.forEach((item) => {
-            const badge = item.is_ant
-                ? `<span class="px-2 py-0.5 rounded text-[10px] bg-si-danger/10 text-si-danger border border-si-danger/40">前滑脱</span>`
-                : item.is_retro
-                    ? `<span class="px-2 py-0.5 rounded text-[10px] bg-si-danger/10 text-si-danger border border-si-danger/40">后滑脱</span>`
-                    : `<span class="px-2 py-0.5 rounded text-[10px] bg-si-success/10 text-si-success border border-si-success/40">正常</span>`;
-
-            const sign = item.distance > 0 ? "+" : "";
-            html += `
-                <div class="flex justify-between items-center pb-2 mb-2 border-b border-white/5 last:border-0 last:mb-0 last:pb-0">
-                    <span class="text-white text-[12px]">节段 [${item.segment}]</span>
-                    <span class="text-white text-[12px] font-mono">${sign}${item.distance} mm</span>
-                    ${badge}
-                </div>
-            `;
-        });
-
-        slipContainer.innerHTML = html;
+        for (const item of slipList) {
+            const row = document.createElement("div");
+            row.className = "between";
+            const segment = document.createElement("span");
+            const distance = document.createElement("span");
+            const label = document.createElement("span");
+            segment.textContent = "节段 " + item.segment;
+            distance.textContent = (item.distance > 0 ? "+" : "") + format(item.distance, " mm");
+            label.className = item.is_ant || item.is_retro ? "caution" : "muted";
+            label.textContent = item.is_ant ? "前滑脱" : item.is_retro ? "后滑脱" : "未标记";
+            row.append(segment, distance, label);
+            slipContainer.append(row);
+        }
     },
 
     updateRGBMetrics(data) {
@@ -2256,7 +2414,8 @@ const app = {
         }
         this.mirrorX *= -1;
         window.refreshPanZoomTransform?.();
-        this.setStatus("当前视图已镜像", "#8A8F98");
+        this.reader?.updateCaption();
+        this.setStatus(this.mirrorX < 0 ? "当前视图已镜像" : "已恢复原朝向", "#8A8F98");
     },
 
     swapImages() {
@@ -2282,11 +2441,12 @@ const app = {
 
         mainLabelEl.innerText = subLabelEl.innerText;
         subLabelEl.innerText = tempLabel;
-
+        this.reader?.swap();
         this.setStatus("主副视图已交换", "#8A8F98");
     },
 
     setStatus(message, colorHex = "#8A8F98") {
+        this.reader?.status(message, colorHex);
         const statusBar = this.el("status-bar");
         const dot = this.el("status-indicator");
 
@@ -2313,6 +2473,7 @@ const app = {
             wrapper,
             mirror: () => this.mirrorX,
         });
+        this.viewer = viewer;
         window.refreshPanZoomTransform = viewer.refresh;
         window.resetPanZoom = viewer.reset;
     },
@@ -2392,7 +2553,7 @@ const app = {
 };
 
 document.addEventListener("DOMContentLoaded", async () => {
-    const canUseWorkspace = await window.MindSpineAuth?.requireUser?.();
+    const canUseWorkspace = app.staticDemo || await window.MindSpineAuth?.requireUser?.();
     if (!canUseWorkspace) {
         return;
     }

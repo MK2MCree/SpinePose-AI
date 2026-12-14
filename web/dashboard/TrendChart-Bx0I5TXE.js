@@ -1,5 +1,5 @@
 import { i as e, n as t, t as n } from "./jsx-runtime-DmeuOqXR.js";
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/node_modules/tslib/tslib.es6.js
+//#region node_modules/echarts/node_modules/tslib/tslib.es6.js
 var r = function(e, t) {
 	return r = Object.setPrototypeOf || { __proto__: [] } instanceof Array && function(e, t) {
 		e.__proto__ = t;
@@ -16,7 +16,7 @@ function i(e, t) {
 	e.prototype = t === null ? Object.create(t) : (n.prototype = t.prototype, new n());
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/zrender/lib/core/env.js
+//#region node_modules/zrender/lib/core/env.js
 var a = function() {
 	function e() {
 		this.firefox = !1, this.ie = !1, this.edge = !1, this.newEdge = !1, this.weChat = !1;
@@ -395,7 +395,7 @@ function Ne(e, t) {
 	e.prototype = t === null ? Object.create(t) : (n.prototype = t.prototype, new n());
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/zrender/lib/core/vector.js
+//#region node_modules/zrender/lib/core/vector.js
 function Pe(e, t) {
 	return e ??= 0, t ??= 0, [e, t];
 }
@@ -443,7 +443,7 @@ function Ye(e, t, n) {
 	return e[0] = Math.max(t[0], n[0]), e[1] = Math.max(t[1], n[1]), e;
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/zrender/lib/mixin/Draggable.js
+//#region node_modules/zrender/lib/mixin/Draggable.js
 var Xe = function() {
 	function e(e, t) {
 		this.target = e, this.topTarget = t && t.topTarget;
@@ -653,7 +653,7 @@ function tt(e, t) {
 	}
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/zrender/lib/core/dom.js
+//#region node_modules/zrender/lib/core/dom.js
 var nt = "___zrEVENTSAVED", rt = [];
 function it(e, t, n, r, i) {
 	return ot(rt, t, r, i, !0) && ot(e, n, rt[0], rt[1]);
@@ -723,7 +723,7 @@ function ft(e) {
 	});
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/zrender/lib/core/event.js
+//#region node_modules/zrender/lib/core/event.js
 var pt = /^(?:mouse|pointer|contextmenu|drag|drop)|click/, mt = [], ht = o.browser.firefox && +o.browser.version.split(".")[0] < 39;
 function gt(e, t, n, r) {
 	return n ||= {}, r ? _t(e, t, n) : ht && t.layerX != null && t.layerX !== t.offsetX ? (n.zrX = t.layerX, n.zrY = t.layerY) : t.offsetX == null ? _t(e, t, n) : (n.zrX = t.offsetX, n.zrY = t.offsetY), n;
@@ -780,7 +780,7 @@ function wt(e) {
 	return e.which === 2 || e.which === 3;
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/zrender/lib/core/GestureMgr.js
+//#region node_modules/zrender/lib/core/GestureMgr.js
 var Tt = function() {
 	function e() {
 		this._track = [];
@@ -834,7 +834,7 @@ var Ot = { pinch: function(e, t) {
 	}
 } };
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/zrender/lib/core/matrix.js
+//#region node_modules/zrender/lib/core/matrix.js
 function kt() {
 	return [
 		1,
@@ -872,7 +872,7 @@ function It(e, t) {
 	return c ? (c = 1 / c, e[0] = o * c, e[1] = -a * c, e[2] = -r * c, e[3] = n * c, e[4] = (r * s - o * i) * c, e[5] = (a * i - n * s) * c, e) : null;
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/zrender/lib/core/Point.js
+//#region node_modules/zrender/lib/core/Point.js
 var Lt = function() {
 	function e(e, t) {
 		this.x = e || 0, this.y = t || 0;
@@ -1047,7 +1047,7 @@ function an() {
 	return r;
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/zrender/lib/Handler.js
+//#region node_modules/zrender/lib/Handler.js
 var on = "silent";
 function sn(e, t, n) {
 	return {
@@ -1205,7 +1205,7 @@ function gn(e, t, n) {
 	return t < 0 || t > r.getWidth() || n < 0 || n > r.getHeight();
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/zrender/lib/core/timsort.js
+//#region node_modules/zrender/lib/core/timsort.js
 var _n = 32, vn = 7;
 function yn(e) {
 	for (var t = 0; e >= _n;) t |= e & 1, e >>= 1;
@@ -1450,7 +1450,7 @@ function En(e, t, n, r) {
 	}
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/zrender/lib/Storage.js
+//#region node_modules/zrender/lib/Storage.js
 var Dn = !1;
 function On() {
 	Dn || (Dn = !0, console.warn("z / z2 / zlevel of displayable is invalid, which may cause unexpected errors"));
@@ -1754,7 +1754,7 @@ function rr(e, t, n, r, i, a, o) {
 	return l;
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/zrender/lib/animation/cubicEasing.js
+//#region node_modules/zrender/lib/animation/cubicEasing.js
 var ir = /cubic-bezier\(([0-9,\.e ]+)\)/;
 function ar(e) {
 	var t = e && ir.exec(e);
@@ -1768,7 +1768,7 @@ function ar(e) {
 	}
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/zrender/lib/animation/Clip.js
+//#region node_modules/zrender/lib/animation/Clip.js
 var or = function() {
 	function e(e) {
 		this._inited = !1, this._startTime = 0, this._pausedTime = 0, this._paused = !1, this._life = e.life || 1e3, this._delay = e.delay || 0, this.loop = e.loop || !1, this.onframe = e.onframe || Ae, this.ondestroy = e.ondestroy || Ae, this.onrestart = e.onrestart || Ae, e.easing && this.setEasing(e.easing);
@@ -2892,7 +2892,7 @@ function Mr(e) {
 	return e;
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/zrender/lib/svg/helper.js
+//#region node_modules/zrender/lib/svg/helper.js
 var Nr = Math.round;
 function Pr(e) {
 	var t;
@@ -3319,7 +3319,7 @@ var bi = [
 	}, e;
 }();
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/zrender/lib/animation/Animation.js
+//#region node_modules/zrender/lib/animation/Animation.js
 function Ci() {
 	return (/* @__PURE__ */ new Date()).getTime();
 }
@@ -3651,7 +3651,7 @@ function oa(e, t) {
 	return ee(e, t, aa);
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/zrender/lib/contain/text.js
+//#region node_modules/zrender/lib/contain/text.js
 function sa(e) {
 	ca ||= new lr(100), e ||= "12px sans-serif";
 	var t = ca.get(e);
@@ -3753,7 +3753,7 @@ function ba(e, t, n) {
 	return e ||= {}, e.x = c, e.y = l, e.align = u, e.verticalAlign = d, e;
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/zrender/lib/Element.js
+//#region node_modules/zrender/lib/Element.js
 var xa = "__zr_normal__", Sa = aa.concat(["ignore"]), Ca = re(aa, function(e, t) {
 	return e[t] = !0, e;
 }, { ignore: !1 }), wa = {}, Ta = new q(0, 0, 0, 0), Ea = [], Da = function() {
@@ -4167,7 +4167,7 @@ function La(e, t, n) {
 	return !t && !e.__inHover && n && n.duration > 0;
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/zrender/lib/graphic/Group.js
+//#region node_modules/zrender/lib/graphic/Group.js
 var Ra = function(e) {
 	Ne(t, e);
 	function t(t) {
@@ -4247,7 +4247,7 @@ var Ra = function(e) {
 }(Da);
 Ra.prototype.type = "group";
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/zrender/lib/zrender.js
+//#region node_modules/zrender/lib/zrender.js
 var za = {}, Ba = {};
 function Va(e) {
 	delete Ba[e];
@@ -4366,7 +4366,7 @@ function Ja(e) {
 	Ka = e;
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/util/number.js
+//#region node_modules/echarts/lib/util/number.js
 var Ya = 1e-4, Xa = 20;
 function Za(e) {
 	return e.replace(/^\s+|\s+$/g, "");
@@ -4493,7 +4493,7 @@ function Mo(e) {
 	return e != null && isFinite(e);
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/util/log.js
+//#region node_modules/echarts/lib/util/log.js
 var No = "[ECharts] ", Po = {}, Fo = typeof console < "u" && console.warn && console.log;
 function Io(e, t, n) {
 	if (Fo) {
@@ -4511,7 +4511,7 @@ function Ro(e) {
 	throw Error(e);
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/util/model.js
+//#region node_modules/echarts/lib/util/model.js
 function zo(e, t, n) {
 	return (t - e) * n + e;
 }
@@ -4845,7 +4845,7 @@ function Fs(e) {
 	return { overallReset: e };
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/util/clazz.js
+//#region node_modules/echarts/lib/util/clazz.js
 var Is = ".", Ls = "___EC__COMPONENT__CONTAINER___", Rs = "___EC__EXTENDED_CLASS___";
 function zs(e) {
 	var t = {
@@ -4938,7 +4938,7 @@ function Ys(e) {
 	}
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/model/mixin/makeStyleMapper.js
+//#region node_modules/echarts/lib/model/mixin/makeStyleMapper.js
 function Xs(e, t) {
 	for (var n = 0; n < e.length; n++) e[n][1] || (e[n][1] = e[n][0]);
 	return t ||= !1, function(n, r, i) {
@@ -4999,7 +4999,7 @@ function rc(e) {
 	return e && e.width && e.height;
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/zrender/lib/graphic/helper/parseText.js
+//#region node_modules/zrender/lib/graphic/helper/parseText.js
 var ic = /\{([a-zA-Z0-9_]+)\|([^}]*)\}/g;
 function ac(e, t, n, r, i, a) {
 	if (!n) {
@@ -5220,7 +5220,7 @@ function Tc(e) {
 	return t != null && t !== "none" && e.lineWidth > 0;
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/zrender/lib/graphic/Displayable.js
+//#region node_modules/zrender/lib/graphic/Displayable.js
 var Ec = "__zr_style_" + Math.round(Math.random() * 10), Dc = {
 	shadowBlur: 0,
 	shadowOffsetX: 0,
@@ -5348,7 +5348,7 @@ function Pc(e, t, n) {
 	return Mc.copy(e.getBoundingRect()), e.transform && Mc.applyTransform(e.transform), Nc.width = t, Nc.height = n, !Mc.intersect(Nc);
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/zrender/lib/core/bbox.js
+//#region node_modules/zrender/lib/core/bbox.js
 var Fc = Math.min, Ic = Math.max, Lc = Math.sin, Rc = Math.cos, zc = Math.PI * 2, Bc = Pe(), Vc = Pe(), Hc = Pe();
 function Uc(e, t, n, r, i, a) {
 	i[0] = Fc(e, n), i[1] = Fc(t, r), a[0] = Ic(e, n), a[1] = Ic(t, r);
@@ -5385,7 +5385,7 @@ function Jc(e, t, n, r, i, a, o, s, c) {
 	for (var p = 0; p < a; p += Math.PI / 2) p > i && (Hc[0] = Rc(p) * n + e, Hc[1] = Lc(p) * r + t, l(s, Hc, s), u(c, Hc, c));
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/zrender/lib/core/PathProxy.js
+//#region node_modules/zrender/lib/core/PathProxy.js
 var Z = {
 	M: 1,
 	L: 2,
@@ -5667,7 +5667,7 @@ var fl = function() {
 	})(), e;
 }();
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/zrender/lib/contain/line.js
+//#region node_modules/zrender/lib/contain/line.js
 function pl(e, t, n, r, i, a, o) {
 	if (i === 0) return !1;
 	var s = i, c = 0, l = e;
@@ -5678,27 +5678,27 @@ function pl(e, t, n, r, i, a, o) {
 	return u * u / (c * c + 1) <= s / 2 * s / 2;
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/zrender/lib/contain/cubic.js
+//#region node_modules/zrender/lib/contain/cubic.js
 function ml(e, t, n, r, i, a, o, s, c, l, u) {
 	if (c === 0) return !1;
 	var d = c;
 	return u > t + d && u > r + d && u > a + d && u > s + d || u < t - d && u < r - d && u < a - d && u < s - d || l > e + d && l > n + d && l > i + d && l > o + d || l < e - d && l < n - d && l < i - d && l < o - d ? !1 : Yn(e, t, n, r, i, a, o, s, l, u, null) <= d / 2;
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/zrender/lib/contain/quadratic.js
+//#region node_modules/zrender/lib/contain/quadratic.js
 function hl(e, t, n, r, i, a, o, s, c) {
 	if (o === 0) return !1;
 	var l = o;
 	return c > t + l && c > r + l && c > a + l || c < t - l && c < r - l && c < a - l || s > e + l && s > n + l && s > i + l || s < e - l && s < n - l && s < i - l ? !1 : nr(e, t, n, r, i, a, s, c, null) <= l / 2;
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/zrender/lib/contain/util.js
+//#region node_modules/zrender/lib/contain/util.js
 var gl = Math.PI * 2;
 function _l(e) {
 	return e %= gl, e < 0 && (e += gl), e;
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/zrender/lib/contain/arc.js
+//#region node_modules/zrender/lib/contain/arc.js
 var vl = Math.PI * 2;
 function yl(e, t, n, r, i, a, o, s, c) {
 	if (o === 0) return !1;
@@ -5716,7 +5716,7 @@ function yl(e, t, n, r, i, a, o, s, c) {
 	return f < 0 && (f += vl), f >= r && f <= i || f + vl >= r && f + vl <= i;
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/zrender/lib/contain/windingLine.js
+//#region node_modules/zrender/lib/contain/windingLine.js
 function bl(e, t, n, r, i, a) {
 	if (a > t && a > r || a < t && a < r || r === t) return 0;
 	var o = (a - t) / (r - t), s = r < t ? 1 : -1;
@@ -5725,7 +5725,7 @@ function bl(e, t, n, r, i, a) {
 	return c === i ? Infinity : c > i ? s : 0;
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/zrender/lib/contain/path.js
+//#region node_modules/zrender/lib/contain/path.js
 var xl = fl.CMD, Sl = Math.PI * 2, Cl = 1e-4;
 function wl(e, t) {
 	return Math.abs(e - t) < Cl;
@@ -5850,7 +5850,7 @@ function Nl(e, t, n, r) {
 	return jl(e, t, !0, n, r);
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/zrender/lib/graphic/Path.js
+//#region node_modules/zrender/lib/graphic/Path.js
 var Pl = N({
 	fill: "#000",
 	stroke: null,
@@ -6070,7 +6070,7 @@ var Pl = N({
 }(jc);
 zl.prototype.type = "tspan";
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/zrender/lib/graphic/Image.js
+//#region node_modules/zrender/lib/graphic/Image.js
 var Bl = N({
 	x: 0,
 	y: 0
@@ -6114,7 +6114,7 @@ var Ul = function(e) {
 }(jc);
 Ul.prototype.type = "image";
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/zrender/lib/graphic/helper/roundRect.js
+//#region node_modules/zrender/lib/graphic/helper/roundRect.js
 function Wl(e, t) {
 	var n = t.x, r = t.y, i = t.width, a = t.height, o = t.r, s, c, l, u;
 	i < 0 && (n += i, i = -i), a < 0 && (r += a, a = -a), typeof o == "number" ? s = c = l = u = o : o instanceof Array ? o.length === 1 ? s = c = l = u = o[0] : o.length === 2 ? (s = l = o[0], c = u = o[1]) : o.length === 3 ? (s = o[0], c = u = o[1], l = o[2]) : (s = o[0], c = o[1], l = o[2], u = o[3]) : s = c = l = u = 0;
@@ -6122,7 +6122,7 @@ function Wl(e, t) {
 	s + c > i && (d = s + c, s *= i / d, c *= i / d), l + u > i && (d = l + u, l *= i / d, u *= i / d), c + l > a && (d = c + l, c *= a / d, l *= a / d), s + u > a && (d = s + u, s *= a / d, u *= a / d), e.moveTo(n + s, r), e.lineTo(n + i - c, r), c !== 0 && e.arc(n + i - c, r + c, c, -Math.PI / 2, 0), e.lineTo(n + i, r + a - l), l !== 0 && e.arc(n + i - l, r + a - l, l, 0, Math.PI / 2), e.lineTo(n + u, r + a), u !== 0 && e.arc(n + u, r + a - u, u, Math.PI / 2, Math.PI), e.lineTo(n, r + s), s !== 0 && e.arc(n + s, r + s, s, Math.PI, Math.PI * 1.5), e.closePath();
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/zrender/lib/graphic/helper/subPixelOptimize.js
+//#region node_modules/zrender/lib/graphic/helper/subPixelOptimize.js
 var Gl = Math.round;
 function Kl(e, t, n) {
 	if (t) {
@@ -6146,7 +6146,7 @@ function Jl(e, t, n) {
 	return (r + Gl(t)) % 2 == 0 ? r / 2 : (r + (n ? 1 : -1)) / 2;
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/zrender/lib/graphic/shape/Rect.js
+//#region node_modules/zrender/lib/graphic/shape/Rect.js
 var Yl = function() {
 	function e() {
 		this.x = 0, this.y = 0, this.width = 0, this.height = 0;
@@ -6172,7 +6172,7 @@ var Yl = function() {
 }(Ll);
 Zl.prototype.type = "rect";
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/zrender/lib/graphic/Text.js
+//#region node_modules/zrender/lib/graphic/Text.js
 var Ql = { fill: "#000" }, $l = 2, eu = {}, tu = { style: N({
 	fill: !0,
 	stroke: !0,
@@ -6375,7 +6375,7 @@ function hu(e) {
 	return !!(e.backgroundColor || e.lineHeight || e.borderWidth && e.borderColor);
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/util/innerStore.js
+//#region node_modules/echarts/lib/util/innerStore.js
 var gu = X(), _u = function(e, t, n, r) {
 	if (r) {
 		var i = gu(r);
@@ -6420,7 +6420,7 @@ function Ou(e, t) {
 	return t.mainType === "series" ? e.getViewOfSeriesModel(t) : e.getViewOfComponentModel(t);
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/util/states.js
+//#region node_modules/echarts/lib/util/states.js
 var ku = 1, Au = {}, ju = X(), Mu = X(), Nu = [
 	"emphasis",
 	"blur",
@@ -6746,7 +6746,7 @@ function Fd(e) {
 	t.selectFill = n.style && n.style.fill || null, t.selectStroke = n.style && n.style.stroke || null;
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/zrender/lib/tool/transformPath.js
+//#region node_modules/zrender/lib/tool/transformPath.js
 var Id = fl.CMD, Ld = [
 	[],
 	[],
@@ -6784,7 +6784,7 @@ function Bd(e, t) {
 	}
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/zrender/lib/tool/path.js
+//#region node_modules/zrender/lib/tool/path.js
 var Vd = Math.sqrt, Hd = Math.sin, Ud = Math.cos, Wd = Math.PI;
 function Gd(e) {
 	return Math.sqrt(e[0] * e[0] + e[1] * e[1]);
@@ -6931,7 +6931,7 @@ function rf(e, t) {
 	}, o;
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/zrender/lib/graphic/shape/Circle.js
+//#region node_modules/zrender/lib/graphic/shape/Circle.js
 var af = function() {
 	function e() {
 		this.cx = 0, this.cy = 0, this.r = 0;
@@ -6950,7 +6950,7 @@ var af = function() {
 }(Ll);
 of.prototype.type = "circle";
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/zrender/lib/graphic/shape/Ellipse.js
+//#region node_modules/zrender/lib/graphic/shape/Ellipse.js
 var sf = function() {
 	function e() {
 		this.cx = 0, this.cy = 0, this.rx = 0, this.ry = 0;
@@ -6970,7 +6970,7 @@ var sf = function() {
 }(Ll);
 cf.prototype.type = "ellipse";
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/zrender/lib/graphic/helper/roundSector.js
+//#region node_modules/zrender/lib/graphic/helper/roundSector.js
 var lf = Math.PI, uf = lf * 2, df = Math.sin, ff = Math.cos, pf = Math.acos, mf = Math.atan2, hf = Math.abs, gf = Math.sqrt, _f = Math.max, vf = Math.min, yf = 1e-4;
 function bf(e, t, n, r, i, a, o, s) {
 	var c = n - e, l = r - t, u = o - i, d = s - a, f = d * c - u * l;
@@ -7053,7 +7053,7 @@ function Cf(e, t) {
 	}
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/zrender/lib/graphic/shape/Sector.js
+//#region node_modules/zrender/lib/graphic/shape/Sector.js
 var wf = function() {
 	function e() {
 		this.cx = 0, this.cy = 0, this.r0 = 0, this.r = 0, this.startAngle = 0, this.endAngle = Math.PI * 2, this.clockwise = !0, this.cornerRadius = 0;
@@ -7074,7 +7074,7 @@ var wf = function() {
 }(Ll);
 Tf.prototype.type = "sector";
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/zrender/lib/graphic/shape/Ring.js
+//#region node_modules/zrender/lib/graphic/shape/Ring.js
 var Ef = function() {
 	function e() {
 		this.cx = 0, this.cy = 0, this.r = 0, this.r0 = 0;
@@ -7094,7 +7094,7 @@ var Ef = function() {
 }(Ll);
 Df.prototype.type = "ring";
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/zrender/lib/graphic/helper/smoothBezier.js
+//#region node_modules/zrender/lib/graphic/helper/smoothBezier.js
 function Of(e, t, n, r) {
 	var i = [], a = [], o = [], s = [], c, l, u, d;
 	if (r) {
@@ -7118,7 +7118,7 @@ function Of(e, t, n, r) {
 	return n && i.push(i.shift()), i;
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/zrender/lib/graphic/helper/poly.js
+//#region node_modules/zrender/lib/graphic/helper/poly.js
 function kf(e, t, n) {
 	var r = t.smooth, i = t.points;
 	if (i && i.length >= 2) {
@@ -7137,7 +7137,7 @@ function kf(e, t, n) {
 	}
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/zrender/lib/graphic/shape/Polygon.js
+//#region node_modules/zrender/lib/graphic/shape/Polygon.js
 var Af = function() {
 	function e() {
 		this.points = null, this.smooth = 0, this.smoothConstraint = null;
@@ -7156,7 +7156,7 @@ var Af = function() {
 }(Ll);
 jf.prototype.type = "polygon";
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/zrender/lib/graphic/shape/Polyline.js
+//#region node_modules/zrender/lib/graphic/shape/Polyline.js
 var Mf = function() {
 	function e() {
 		this.points = null, this.percent = 1, this.smooth = 0, this.smoothConstraint = null;
@@ -7180,7 +7180,7 @@ var Mf = function() {
 }(Ll);
 Nf.prototype.type = "polyline";
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/zrender/lib/graphic/shape/Line.js
+//#region node_modules/zrender/lib/graphic/shape/Line.js
 var Pf = {}, Ff = function() {
 	function e() {
 		this.x1 = 0, this.y1 = 0, this.x2 = 0, this.y2 = 0, this.percent = 1;
@@ -7213,7 +7213,7 @@ var Pf = {}, Ff = function() {
 }(Ll);
 If.prototype.type = "line";
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/zrender/lib/graphic/shape/BezierCurve.js
+//#region node_modules/zrender/lib/graphic/shape/BezierCurve.js
 var Lf = [], Rf = function() {
 	function e() {
 		this.x1 = 0, this.y1 = 0, this.x2 = 0, this.y2 = 0, this.cpx1 = 0, this.cpy1 = 0, this.percent = 1;
@@ -7248,7 +7248,7 @@ var Bf = function(e) {
 }(Ll);
 Bf.prototype.type = "bezier-curve";
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/zrender/lib/graphic/shape/Arc.js
+//#region node_modules/zrender/lib/graphic/shape/Arc.js
 var Vf = function() {
 	function e() {
 		this.cx = 0, this.cy = 0, this.r = 0, this.startAngle = 0, this.endAngle = Math.PI * 2, this.clockwise = !0;
@@ -7273,7 +7273,7 @@ var Vf = function() {
 }(Ll);
 Hf.prototype.type = "arc";
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/zrender/lib/graphic/CompoundPath.js
+//#region node_modules/zrender/lib/graphic/CompoundPath.js
 var Uf = function(e) {
 	Ne(t, e);
 	function t() {
@@ -7476,7 +7476,7 @@ function pp(e) {
 	ip(e).oldStyle = e.style;
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/util/graphic.js
+//#region node_modules/echarts/lib/util/graphic.js
 var mp = /* @__PURE__ */ e({
 	Arc: () => Hf,
 	BezierCurve: () => Bf,
@@ -7805,7 +7805,7 @@ function sm(e) {
 }
 xp("circle", of), xp("ellipse", cf), xp("sector", Tf), xp("ring", Df), xp("polygon", jf), xp("polyline", Nf), xp("rect", Zl), xp("line", If), xp("bezierCurve", Bf), xp("arc", Hf);
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/label/labelStyle.js
+//#region node_modules/echarts/lib/label/labelStyle.js
 var cm = {};
 function lm(e, t) {
 	for (var n = 0; n < Nu.length; n++) {
@@ -8095,7 +8095,7 @@ var Sm = X(), Cm = {
 }();
 Hs(Pm), Ks(Pm), F(Pm, Am), F(Pm, Nm), F(Pm, Qs), F(Pm, Dm);
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/util/component.js
+//#region node_modules/echarts/lib/util/component.js
 var Fm = Math.round(Math.random() * 10);
 function Im(e) {
 	return [e || "", Fm++].join("_");
@@ -8165,7 +8165,7 @@ function zm(e, t) {
 	return j(j({}, e, !0), t, !0);
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/i18n/langEN.js
+//#region node_modules/echarts/lib/i18n/langEN.js
 var Bm = {
 	time: {
 		month: [
@@ -8474,7 +8474,7 @@ function Zm() {
 }
 Jm(Um, Bm), Jm(Hm, Vm);
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/scale/break.js
+//#region node_modules/echarts/lib/scale/break.js
 var Qm = null;
 function $m() {
 	return Qm;
@@ -8492,7 +8492,7 @@ function nh(e) {
 	return t ? t.hasBreaks() : !1;
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/util/time.js
+//#region node_modules/echarts/lib/util/time.js
 var rh = 1e3, ih = rh * 60, ah = ih * 60, oh = ah * 24, sh = oh * 365, ch = {
 	year: /({yyyy}|{yy})/,
 	month: /({MMMM}|{MMM}|{MM}|{M})/,
@@ -8665,7 +8665,7 @@ function Rh(e) {
 	return e ? "setUTCMilliseconds" : "setMilliseconds";
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/util/format.js
+//#region node_modules/echarts/lib/util/format.js
 function zh(e) {
 	if (!Oo(e)) return U(e) ? e : "-";
 	var t = (e + "").split(".");
@@ -8747,7 +8747,7 @@ function qh(e, t) {
 	return t ||= "transparent", U(e) ? e : W(e) && e.colorStops && (e.colorStops[0] || {}).color || t;
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/core/CoordinateSystem.js
+//#region node_modules/echarts/lib/core/CoordinateSystem.js
 var Jh = {}, Yh = {}, Xh = function() {
 	function e() {
 		this._normalMasterList = [], this._nonSeriesBoxMasterList = [];
@@ -8812,7 +8812,7 @@ function tg(e) {
 	return c ? (o === 1 ? t.coordinateSystem = c : t.boxCoordinateSystem = c, o) : 0;
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/util/layout.js
+//#region node_modules/echarts/lib/util/layout.js
 var ng = I, rg = [
 	"left",
 	"right",
@@ -8951,7 +8951,7 @@ function pg(e, t) {
 	}), e;
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/model/Component.js
+//#region node_modules/echarts/lib/model/Component.js
 var mg = X(), hg = function(e) {
 	i(t, e);
 	function t(t, n, r) {
@@ -9007,7 +9007,7 @@ function gg(e) {
 	}), e !== "dataset" && P(t, "dataset") <= 0 && t.unshift("dataset"), t;
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/visual/tokens.js
+//#region node_modules/echarts/lib/visual/tokens.js
 var Q = {
 	color: {},
 	darkColor: {},
@@ -9112,7 +9112,7 @@ Q.size = {
 	xxxl: 50
 };
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/model/globalDefault.js
+//#region node_modules/echarts/lib/model/globalDefault.js
 var bg = "";
 typeof navigator < "u" && (bg = navigator.platform || "");
 var xg = "rgba(0, 0, 0, 0.2)", Sg = Q.color.theme[0], Cg = Or(Sg, null, null, .9), wg = {
@@ -9299,7 +9299,7 @@ function Mg(e, t, n, r, i, a) {
 	return Tg.Not;
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/model/internalComponentCreator.js
+//#region node_modules/echarts/lib/model/internalComponentCreator.js
 var Ng = K();
 function Pg(e, t, n) {
 	var r = Ng.get(t);
@@ -9308,7 +9308,7 @@ function Pg(e, t, n) {
 	return i ? n.concat(i) : n;
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/model/mixin/palette.js
+//#region node_modules/echarts/lib/model/mixin/palette.js
 var Fg = X(), Ig = X(), Lg = function() {
 	function e() {}
 	return e.prototype.getColorFromPalette = function(e, t, n) {
@@ -9343,7 +9343,7 @@ function Vg(e, t) {
 	t(e).paletteIdx = 0, t(e).paletteNameMap = {};
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/model/Global.js
+//#region node_modules/echarts/lib/model/Global.js
 var Hg, Ug, Wg, Gg = "\0_ec_inner", Kg = 1, qg = function(e) {
 	i(t, e);
 	function t() {
@@ -9582,7 +9582,7 @@ function Qg(e) {
 }
 F(qg, Lg);
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/model/OptionManager.js
+//#region node_modules/echarts/lib/model/OptionManager.js
 var $g = /^(min|max)?(.+)$/, e_ = function() {
 	function e(e) {
 		this._timelineOptions = [], this._mediaList = [], this._currentMediaIndices = [], this._api = e;
@@ -9656,7 +9656,7 @@ function i_(e, t) {
 	return e.join(",") === t.join(",");
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/preprocessor/helper/compatStyle.js
+//#region node_modules/echarts/lib/preprocessor/helper/compatStyle.js
 var a_ = I, o_ = W, s_ = [
 	"areaStyle",
 	"lineStyle",
@@ -9765,7 +9765,7 @@ function g_(e, t) {
 	}), d_(h_(e.axisPointer), "label"), d_(h_(e.tooltip).axisPointer, "label");
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/preprocessor/backwardCompat.js
+//#region node_modules/echarts/lib/preprocessor/backwardCompat.js
 function __(e, t) {
 	for (var n = t.split(","), r = e, i = 0; i < n.length && (r &&= r[n[i]], r != null); i++);
 	return r;
@@ -9849,7 +9849,7 @@ function O_(e, t) {
 	});
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/processor/dataStack.js
+//#region node_modules/echarts/lib/processor/dataStack.js
 var k_ = Fs(A_);
 function A_(e) {
 	var t = K();
@@ -9897,7 +9897,7 @@ function j_(e) {
 	});
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/data/Source.js
+//#region node_modules/echarts/lib/data/Source.js
 var M_ = function() {
 	function e(e) {
 		this.data = e.data || (e.sourceFormat === "keyedColumns" ? {} : []), this.sourceFormat = e.sourceFormat || "unknown", this.seriesLayoutBy = e.seriesLayoutBy || "column", this.startIndex = e.startIndex || 0, this.dimensionsDetectedCount = e.dimensionsDetectedCount, this.metaRawOption = e.metaRawOption;
@@ -10024,7 +10024,7 @@ function H_(e) {
 	return t === "objectRows" || t === "keyedColumns";
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/data/helper/dataProvider.js
+//#region node_modules/echarts/lib/data/helper/dataProvider.js
 var U_, W_, G_, K_, q_, J_, Y_ = function() {
 	function e(e, t) {
 		var n = N_(e) ? e : F_(e);
@@ -10164,7 +10164,7 @@ function sv(e, t, n) {
 	}
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/model/mixin/dataFormat.js
+//#region node_modules/echarts/lib/model/mixin/dataFormat.js
 var cv = /\{@(.+?)\}/g, lv = function() {
 	function e() {}
 	return e.prototype.getDataParams = function(e, t) {
@@ -10222,7 +10222,7 @@ function uv(e) {
 	};
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/core/task.js
+//#region node_modules/echarts/lib/core/task.js
 function dv(e) {
 	return new fv(e);
 }
@@ -10301,7 +10301,7 @@ var fv = function() {
 	}
 }();
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/data/helper/dataValueHelper.js
+//#region node_modules/echarts/lib/data/helper/dataValueHelper.js
 function mv(e, t) {
 	var n = t && t.type;
 	return n === "ordinal" ? e : (n === "time" && !ce(e) && e != null && e !== "-" && (e = +Co(e)), e == null || e === "" ? NaN : Number(e));
@@ -10380,7 +10380,7 @@ function vv(e, t) {
 	return t > e.g && t >= e.ge && t < e.l && t <= e.le;
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/data/helper/transform.js
+//#region node_modules/echarts/lib/data/helper/transform.js
 var yv = function() {
 	function e() {}
 	return e.prototype.getRawData = function() {
@@ -10497,7 +10497,7 @@ function kv(e) {
 	return e === "arrayRows" || e === "objectRows";
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/data/DataStore.js
+//#region node_modules/echarts/lib/data/DataStore.js
 var Av = typeof Uint32Array > "u" ? Array : Uint32Array, jv = typeof Uint16Array > "u" ? Array : Uint16Array, Mv = typeof Int32Array > "u" ? Array : Int32Array, Nv = typeof Float64Array > "u" ? Array : Float64Array, Pv = {
 	float: Nv,
 	int: Mv,
@@ -10946,7 +10946,7 @@ function Hv(e) {
 	throw Error(e);
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/component/tooltip/tooltipMarkup.js
+//#region node_modules/echarts/lib/component/tooltip/tooltipMarkup.js
 var Uv = "line-height:1";
 function Wv(e) {
 	var t = e.lineHeight;
@@ -11112,7 +11112,7 @@ var ly = function() {
 	}, e;
 }();
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/component/tooltip/seriesFormatTooltip.js
+//#region node_modules/echarts/lib/component/tooltip/seriesFormatTooltip.js
 function uy(e) {
 	var t = e.series, n = e.dataIndex, r = e.multipleSeries, i = t.getData(), a = i.mapDimensionsAll("defaultedTooltip"), o = a.length, s = t.getRawValue(n), c = V(s), l = sy(t, n), u, d, f, p;
 	if (o > 1 || c && !o) {
@@ -11163,7 +11163,7 @@ function dy(e, t, n, r, i) {
 	};
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/model/Series.js
+//#region node_modules/echarts/lib/model/Series.js
 var fy = X();
 function py(e, t) {
 	return e.getName(t) || e.getId(t);
@@ -11366,7 +11366,7 @@ function Sy(e) {
 	}
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/view/Component.js
+//#region node_modules/echarts/lib/view/Component.js
 var Cy = function() {
 	function e() {
 		this.group = new Ra(), this.uid = Im("viewComponent");
@@ -11378,7 +11378,7 @@ var Cy = function() {
 }();
 Hs(Cy), Ys(Cy);
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/chart/helper/createRenderPlanner.js
+//#region node_modules/echarts/lib/chart/helper/createRenderPlanner.js
 function wy() {
 	var e = X();
 	return function(t) {
@@ -11387,7 +11387,7 @@ function wy() {
 	};
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/view/Chart.js
+//#region node_modules/echarts/lib/view/Chart.js
 var Ty = X(), Ey = wy(), Dy = function() {
 	function e() {
 		this.group = new Ra(), this.uid = Im("viewChart"), this.renderTask = dv({
@@ -11480,7 +11480,7 @@ function Ry(e, t) {
 	n && n[Ny] && (n.clear && n.clear(), e[t] = n[Ny]);
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/visual/style.js
+//#region node_modules/echarts/lib/visual/style.js
 var zy = X(), By = {
 	itemStyle: Xs(jm, !0),
 	lineStyle: Xs(Om, !0)
@@ -11627,7 +11627,7 @@ function Yy(e, t) {
 	}, n.resize(), n;
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/core/Scheduler.js
+//#region node_modules/echarts/lib/core/Scheduler.js
 var Xy = function() {
 	function e(e, t, n, r) {
 		this._stageTaskMap = K(), this.ecInstance = e, this.api = t, n = this._dataProcessorHandlers = n.slice(), r = this._visualHandlers = r.slice(), this._allHandlers = n.concat(r);
@@ -11823,7 +11823,7 @@ function ub(e, t) {
 	for (var n in t.prototype) e[n] = Ae;
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/theme/dark.js
+//#region node_modules/echarts/lib/theme/dark.js
 var $ = Q.darkColor, db = $.background, fb = function() {
 	return {
 		axisLine: { lineStyle: { color: $.axisLine } },
@@ -11980,7 +11980,7 @@ var $ = Q.darkColor, db = $.background, fb = function() {
 };
 mb.categoryAxis.splitLine.show = !1;
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/util/ECEventProcessor.js
+//#region node_modules/echarts/lib/util/ECEventProcessor.js
 var hb = function() {
 	function e() {}
 	return e.prototype.normalizeQuery = function(e) {
@@ -12071,7 +12071,7 @@ var hb = function() {
 	}
 };
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/visual/helper.js
+//#region node_modules/echarts/lib/visual/helper.js
 function bb(e, t, n) {
 	switch (n) {
 		case "color": return e.getItemVisual(t, "style")[e.getVisual("drawType")];
@@ -12093,7 +12093,7 @@ function xb(e, t) {
 	}
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/legacy/dataSelectAction.js
+//#region node_modules/echarts/lib/legacy/dataSelectAction.js
 function Sb(e, t, n, r, i) {
 	var a = e + t;
 	n.isSilent(a) || r.eachComponent({
@@ -12118,13 +12118,13 @@ function Cb(e, t, n) {
 	});
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/util/event.js
+//#region node_modules/echarts/lib/util/event.js
 function wb(e, t, n) {
 	for (var r; e && !(t(e) && (r = e, n));) e = e.__hostTarget || e.parent;
 	return r;
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/core/lifecycle.js
+//#region node_modules/echarts/lib/core/lifecycle.js
 var Tb = new Qe(), Eb = {};
 function Db(e, t) {
 	Eb[e] = t;
@@ -12133,13 +12133,13 @@ function Ob(e) {
 	return Eb[e];
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/chart/custom/customSeriesRegister.js
+//#region node_modules/echarts/lib/chart/custom/customSeriesRegister.js
 var kb = {};
 function Ab(e, t) {
 	kb[e] = t;
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/util/cycleCache.js
+//#region node_modules/echarts/lib/util/cycleCache.js
 var jb = X();
 function Mb(e) {
 	jb(e).prepare = {};
@@ -12154,7 +12154,7 @@ function Fb(e) {
 	return jb(e).fullUpdate;
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/zrender/lib/core/WeakMap.js
+//#region node_modules/zrender/lib/core/WeakMap.js
 var Ib = Math.round(Math.random() * 9), Lb = typeof Object.defineProperty == "function", Rb = function() {
 	function e() {
 		this._id = "__ec_inner_" + Ib++;
@@ -12313,7 +12313,7 @@ function qb(e, t) {
 	if (e != null) return V(e) || (e = [e, e]), [lo(e[0], t[0]) || 0, lo(G(e[1], e[0]), t[1]) || 0];
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/zrender/lib/canvas/helper.js
+//#region node_modules/zrender/lib/canvas/helper.js
 function Jb(e) {
 	return isFinite(e);
 }
@@ -12345,7 +12345,7 @@ function ex(e, t, n) {
 	return (e[i] || $b(s[r]) || $b(e.style[r])) - ($b(s[a]) || 0) - ($b(s[o]) || 0) || 0;
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/zrender/lib/canvas/dashStyle.js
+//#region node_modules/zrender/lib/canvas/dashStyle.js
 function tx(e, t) {
 	return !e || e === "solid" || !(t > 0) ? null : e === "dashed" ? [4 * t, 2 * t] : e === "dotted" ? [t] : ce(e) ? [e] : V(e) ? e : null;
 }
@@ -12360,7 +12360,7 @@ function nx(e) {
 	return [n, r];
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/zrender/lib/canvas/graphic.js
+//#region node_modules/zrender/lib/canvas/graphic.js
 var rx = new fl(!0);
 function ix(e) {
 	var t = e.stroke;
@@ -12548,7 +12548,7 @@ function jx(e, t, n) {
 	Ax(e, a), t.clearTemporalDisplayables(), t.notClear = !0, e.restore();
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/util/decal.js
+//#region node_modules/echarts/lib/util/decal.js
 var Mx = new Rb(), Nx = new lr(100), Px = [
 	"symbol",
 	"symbolSize",
@@ -12696,7 +12696,7 @@ function Bx(e) {
 	return e.length % 2 == 1 ? t * 2 : t;
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/visual/decal.js
+//#region node_modules/echarts/lib/visual/decal.js
 var Vx = Fs(Hx);
 function Hx(e, t) {
 	e.eachRawSeries(function(n) {
@@ -12718,7 +12718,7 @@ function Hx(e, t) {
 	});
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/core/echarts.js
+//#region node_modules/echarts/lib/core/echarts.js
 var Ux = 1, Wx = 800, Gx = 900, Kx = 920, qx = 1e3, Jx = 2e3, Yx = 5e3, Xx = 1e3, Zx = 1100, Qx = 2e3, $x = 3e3, eS = 4e3, tS = 4500, nS = 4600, rS = 5e3, iS = 6e3, aS = 7e3, oS = {
 	PROCESSOR: {
 		SERIES_FILTER: Wx,
@@ -13625,7 +13625,7 @@ function vC(e, t, n, r) {
 }
 rC("default", {}), rC("dark", mb);
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/data/DataDiffer.js
+//#region node_modules/echarts/lib/data/DataDiffer.js
 function yC(e) {
 	return e == null ? 0 : e.length || 1;
 }
@@ -13738,7 +13738,7 @@ function EC(e) {
 	return !(e === "ordinal" || e === "time");
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/data/SeriesDimensionDefine.js
+//#region node_modules/echarts/lib/data/SeriesDimensionDefine.js
 var DC = function() {
 	function e(e) {
 		this.otherDims = {}, e != null && M(this, e);
@@ -13819,7 +13819,7 @@ function PC(e) {
 	return e > 30;
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/data/SeriesData.js
+//#region node_modules/echarts/lib/data/SeriesData.js
 var FC = W, IC = L, LC = typeof Int32Array > "u" ? Array : Int32Array, RC = "e\0\0", zC = -1, BC = [
 	"hasItemOption",
 	"_nameList",
@@ -14126,7 +14126,7 @@ var FC = W, IC = L, LC = typeof Int32Array > "u" ? Array : Int32Array, RC = "e\0
 	}(), e;
 }();
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/data/helper/createDimensions.js
+//#region node_modules/echarts/lib/data/helper/createDimensions.js
 function XC(e, t) {
 	N_(e) || (e = F_(e)), t ||= {};
 	var n = t.coordDimensions || [], r = t.dimensionsDefine || e.dimensionsDefine || [], i = K(), a = [], o = ZC(e, n, r, t.dimensionsCount), s = t.canOmitUnusedDimensions && PC(o), c = r === e.dimensionsDefine, l = c ? NC(e) : MC(r), u = t.encodeDefine;
@@ -14222,7 +14222,7 @@ function QC(e, t, n) {
 	return t.set(e, !0), e;
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/model/referHelper.js
+//#region node_modules/echarts/lib/model/referHelper.js
 var $C = function() {
 	function e(e) {
 		this.coordSysDims = [], this.axisMap = K(), this.categoryAxisMap = K(), this.coordSysName = e;
@@ -14267,7 +14267,7 @@ function nw(e) {
 	return e.get("type") === "category";
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/data/helper/dataStackHelper.js
+//#region node_modules/echarts/lib/data/helper/dataStackHelper.js
 function rw(e, t, n) {
 	n ||= {};
 	var r = n.byIndex, i = n.stackedCoordDimension, a, o, s;
@@ -14323,7 +14323,7 @@ function ow(e, t) {
 	return aw(e, t) ? e.getCalculationInfo("stackResultDimension") : t;
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/chart/helper/createSeriesData.js
+//#region node_modules/echarts/lib/chart/helper/createSeriesData.js
 function sw(e, t) {
 	var n = e.get("coordinateSystem"), r = Xh.get(n), i;
 	return t && t.coordSysDims && (i = L(t.coordSysDims, function(e) {
@@ -14366,7 +14366,7 @@ function dw(e) {
 	return e[t];
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/scale/Scale.js
+//#region node_modules/echarts/lib/scale/Scale.js
 var fw = function() {
 	function e() {}
 	return e.prototype.isBlank = function() {
@@ -14377,7 +14377,7 @@ var fw = function() {
 }();
 Ys(fw);
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/data/OrdinalMeta.js
+//#region node_modules/echarts/lib/data/OrdinalMeta.js
 var pw = 0, mw = function() {
 	function e(e) {
 		this.categories = e.categories || [], this._needCollect = e.needCollect, this._deduplication = e.deduplication, this.uid = ++pw, this._onCollect = e.onCollect;
@@ -14502,7 +14502,7 @@ function Ew(e, t, n, r) {
 	Ts(n, r) && (e[t][0] = n, e[t][1] = r);
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/scale/helper.js
+//#region node_modules/echarts/lib/scale/helper.js
 function Dw(e) {
 	return Ow(e) || Aw(e);
 }
@@ -14565,7 +14565,7 @@ function zw(e, t, n) {
 	}
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/scale/Ordinal.js
+//#region node_modules/echarts/lib/scale/Ordinal.js
 var Bw = function(e) {
 	i(t, e);
 	function t(n) {
@@ -14649,7 +14649,7 @@ var Bw = function(e) {
 }(fw);
 fw.registerClass(Bw);
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/scale/minorTicks.js
+//#region node_modules/echarts/lib/scale/minorTicks.js
 function Vw(e, t, n, r) {
 	for (var i = e.getTicks({ expandToNicedExtent: !0 }), a = [], o = e.getExtent(), s = 1; s < i.length; s++) {
 		var c = i[s], l = i[s - 1];
@@ -14667,7 +14667,7 @@ function Vw(e, t, n, r) {
 	return a;
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/scale/Interval.js
+//#region node_modules/echarts/lib/scale/Interval.js
 var Hw = function(e) {
 	i(t, e);
 	function t(n) {
@@ -14723,7 +14723,7 @@ var Hw = function(e) {
 }(fw);
 fw.registerClass(Hw);
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/scale/Time.js
+//#region node_modules/echarts/lib/scale/Time.js
 var Uw = function(e, t, n, r) {
 	for (; n < r;) {
 		var i = n + r >>> 1;
@@ -14947,7 +14947,7 @@ var tT = function(e, t) {
 };
 fw.registerClass(Ww);
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/scale/Log.js
+//#region node_modules/echarts/lib/scale/Log.js
 var nT = 0, rT = 1, iT = 2, aT = function(e) {
 	i(t, e);
 	function t(n) {
@@ -15142,7 +15142,7 @@ function DT(e, t) {
 	return jw(e) && !!t.get("boundaryGap");
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/coord/axisModelCommonMixin.js
+//#region node_modules/echarts/lib/coord/axisModelCommonMixin.js
 var OT = function() {
 	function e() {}
 	return e.prototype.needIncludeZero = function() {
@@ -15366,7 +15366,7 @@ function rE(e, t, n, r) {
 	}
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/coord/axisNiceTicks.js
+//#region node_modules/echarts/lib/coord/axisNiceTicks.js
 function iE(e, t) {
 	var n = Aw(e), r = n ? e.intervalStub : e, i = t.fixMinMax || [], a = n ? e.getExtent() : null, o = r.getExtent(), s = Iw(o, i, t.rawExtentResult);
 	r.setExtent(s[0], s[1]), s = r.getExtent();
@@ -15467,7 +15467,7 @@ function pE(e) {
 	P(dE, e) >= 0 || (dE.push(e), H(e) && (e = { install: e }), e.install(fE));
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/coord/axisTickLabelBuilder.js
+//#region node_modules/echarts/lib/coord/axisTickLabelBuilder.js
 var mE = X(), hE = X(), gE = {
 	estimate: 1,
 	determine: 2
@@ -15620,7 +15620,7 @@ function FE(e, t, n) {
 	}), a;
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/coord/axisBand.js
+//#region node_modules/echarts/lib/coord/axisBand.js
 var IE = .8;
 function LE(e, t) {
 	t ||= {};
@@ -15644,7 +15644,7 @@ function zE(e, t, n, r, i) {
 	}), Mo(n) && n > 0 && Mo(o) ? (e.w = r / n * o, e.w2 = o) : a && (e.w = r * IE, e.w2 = e.w * n / r);
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/coord/Axis.js
+//#region node_modules/echarts/lib/coord/Axis.js
 var BE = [0, 1], VE = function() {
 	function e(e, t, n) {
 		this.onBand = !1, this.inverse = !1, this.dim = e, this.scale = t, this._extent = n || [0, 0];
@@ -15729,7 +15729,7 @@ function UE(e, t, n) {
 	}), !0;
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/label/labelLayoutHelper.js
+//#region node_modules/echarts/lib/label/labelLayoutHelper.js
 var WE = [
 	"label",
 	"labelLine",
@@ -15818,7 +15818,7 @@ function iD(e, t, n, r) {
 	return !e || !t || e.label && e.label.ignore || t.label && t.label.ignore || !e.rect.intersect(t.rect, n, r) ? !1 : e.axisAligned && t.axisAligned ? !0 : nD(e).intersect(nD(t), n, r);
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/chart/line/LineSeries.js
+//#region node_modules/echarts/lib/chart/line/LineSeries.js
 var aD = function(e) {
 	i(t, e);
 	function t() {
@@ -15867,7 +15867,7 @@ var aD = function(e) {
 	}, t;
 }(my);
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/chart/helper/labelHelper.js
+//#region node_modules/echarts/lib/chart/helper/labelHelper.js
 function oD(e, t) {
 	var n = e.mapDimensionsAll("defaultedLabel"), r = n.length;
 	if (r === 1) {
@@ -15888,7 +15888,7 @@ function sD(e, t) {
 	return r.join(" ");
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/chart/helper/Symbol.js
+//#region node_modules/echarts/lib/chart/helper/Symbol.js
 var cD = function(e) {
 	i(t, e);
 	function t(t, n, r, i) {
@@ -16019,7 +16019,7 @@ function lD(e, t) {
 	this.parent.drift(e, t);
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/chart/helper/SymbolDraw.js
+//#region node_modules/echarts/lib/chart/helper/SymbolDraw.js
 function uD(e, t, n, r) {
 	return t && !isNaN(t[0]) && !isNaN(t[1]) && !(r && r.isIgnore && r.isIgnore(n)) && !(r && r.clipShape && !r.clipShape.contain(t[0], t[1])) && e.getItemVisual(n, "symbol") !== "none";
 }
@@ -16111,7 +16111,7 @@ var mD = function() {
 	}, e;
 }();
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/chart/line/helper.js
+//#region node_modules/echarts/lib/chart/line/helper.js
 function hD(e, t, n) {
 	var r = e.getBaseAxis(), i = e.getOtherAxis(r), a = gD(i, n), o = r.dim, s = i.dim, c = t.mapDimension(s), l = t.mapDimension(o), u = +(s === "x" || s === "radius"), d = L(e.dimensions, function(e) {
 		return t.mapDimension(e);
@@ -16142,7 +16142,7 @@ function vD(e, t) {
 	return !isFinite(e) || !isFinite(t);
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/util/vendor.js
+//#region node_modules/echarts/lib/util/vendor.js
 var yD = typeof Float32Array < "u" ? Float32Array : void 0;
 function bD(e) {
 	return xD({ ctor: yD }, e).arr;
@@ -16160,7 +16160,7 @@ function xD(e, t) {
 	return e;
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/chart/line/lineAnimationDiff.js
+//#region node_modules/echarts/lib/chart/line/lineAnimationDiff.js
 function SD(e, t) {
 	var n = [];
 	return t.diff(e).add(function(e) {
@@ -16216,7 +16216,7 @@ function CD(e, t, n, r, i, a, o, s) {
 	};
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/chart/line/poly.js
+//#region node_modules/echarts/lib/chart/line/poly.js
 var wD = Math.min, TD = Math.max;
 function ED(e, t, n, r, i, a, o, s, c) {
 	for (var l, u, d, f, p, m, h = n, g = 0; g < r; g++) {
@@ -16344,7 +16344,7 @@ var DD = function() {
 	}, t;
 }(Ll);
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/chart/helper/createClipPathFromCoordSys.js
+//#region node_modules/echarts/lib/chart/helper/createClipPathFromCoordSys.js
 function jD(e, t, n, r, i) {
 	var a = e.getArea(), o = a.x, s = a.y, c = a.width, l = a.height, u = n.get(["lineStyle", "width"]) || 0;
 	o -= u / 2, s -= u / 2, c += u, l += u, c = Math.ceil(c), o !== Math.floor(o) && (o = Math.floor(o), c++);
@@ -16389,12 +16389,12 @@ function ND(e) {
 	if (e.get("clip", !0) && t && (!t.shouldClip || t.shouldClip())) return t.getArea && t.getArea(.1);
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/coord/CoordinateSystem.js
+//#region node_modules/echarts/lib/coord/CoordinateSystem.js
 function PD(e, t) {
 	return e.type === t;
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/chart/line/LineView.js
+//#region node_modules/echarts/lib/chart/line/LineView.js
 function FD(e, t) {
 	if (e.length === t.length) {
 		for (var n = 0; n < e.length; n++) if (e[n] !== t[n]) return;
@@ -16832,7 +16832,7 @@ var ZD = function(e) {
 	}, t.type = "line", t;
 }(Dy);
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/layout/points.js
+//#region node_modules/echarts/lib/layout/points.js
 function QD(e, t) {
 	return {
 		seriesType: e,
@@ -16864,7 +16864,7 @@ function QD(e, t) {
 	};
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/processor/dataSample.js
+//#region node_modules/echarts/lib/processor/dataSample.js
 var $D = {
 	average: function(e) {
 		for (var t = 0, n = 0, r = 0; r < e.length; r++) isNaN(e[r]) || (t += e[r], n++);
@@ -16905,7 +16905,7 @@ function tO(e) {
 	};
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/chart/line/install.js
+//#region node_modules/echarts/lib/chart/line/install.js
 function nO(e) {
 	e.registerChartView(ZD), e.registerSeriesModel(aD), e.registerLayout(QD("line", !0)), e.registerVisual({
 		seriesType: "line",
@@ -16916,7 +16916,7 @@ function nO(e) {
 	}), e.registerProcessor(e.PRIORITY.PROCESSOR.STATISTIC, tO("line"));
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/coord/cartesian/Axis2D.js
+//#region node_modules/echarts/lib/coord/cartesian/Axis2D.js
 var rO = function(e) {
 	i(t, e);
 	function t(t, n, r, i, a) {
@@ -16940,7 +16940,7 @@ function aO() {
 	return iO;
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/component/axis/axisAction.js
+//#region node_modules/echarts/lib/component/axis/axisAction.js
 var oO = "expandAxisBreak", sO = Math.PI, cO = [
 	[
 		1,
@@ -17447,7 +17447,7 @@ function zO(e, t, n) {
 	}
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/coord/cartesian/cartesianAxisHelper.js
+//#region node_modules/echarts/lib/coord/cartesian/cartesianAxisHelper.js
 function BO(e, t, n) {
 	n ||= {};
 	var r = t.axis, i = {}, a = r.getAxesOnZeroOf()[0], o = r.position, s = a ? "onZero" : o, c = r.dim, l = [
@@ -17494,7 +17494,7 @@ function UO(e, t, n) {
 	e.updateCfg(r);
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/coord/cartesian/GridModel.js
+//#region node_modules/echarts/lib/coord/cartesian/GridModel.js
 var WO = {
 	left: 0,
 	right: 0,
@@ -17716,7 +17716,7 @@ function ek(e) {
 	return { clipShape: ND(e) };
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/coord/cartesian/AxisModel.js
+//#region node_modules/echarts/lib/coord/cartesian/AxisModel.js
 var tk = function(e) {
 	i(t, e);
 	function t() {
@@ -17728,7 +17728,7 @@ var tk = function(e) {
 }(hg);
 F(tk, OT);
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/coord/axisDefault.js
+//#region node_modules/echarts/lib/coord/axisDefault.js
 var nk = {
 	show: !0,
 	z: 0,
@@ -17849,7 +17849,7 @@ var nk = {
 	log: N({ logBase: 10 }, ik)
 };
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/coord/axisModelCreator.js
+//#region node_modules/echarts/lib/coord/axisModelCreator.js
 function ok(e, t, n, r) {
 	I(lT, function(a, o) {
 		var s = j(j({}, ak[o], !0), r, !0), c = function(e) {
@@ -17880,7 +17880,7 @@ function sk(e) {
 	return e.type || (e.data ? "category" : "value");
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/coord/cartesian/Cartesian.js
+//#region node_modules/echarts/lib/coord/cartesian/Cartesian.js
 var ck = function() {
 	function e(e) {
 		this.type = "cartesian", this._dimList = [], this._axes = {}, this.name = e || "";
@@ -17958,7 +17958,7 @@ var dk = function(e) {
 	}, t;
 }(ck);
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/coord/axisAlignTicks.js
+//#region node_modules/echarts/lib/coord/axisAlignTicks.js
 function fk(e, t) {
 	var n = e.scale, r = e.model, i = tE(n, r, r.ecModel, e, null), a = Aw(n), o = Aw(t) ? t.intervalStub : t, s = a ? n.intervalStub : n, c = n.base, l = o.getTicks(), u = o.getTicks({ expandToNicedExtent: !0 }), d = l.length - 1, f, p, m;
 	if (d === 1) f = p = 0, m = 1;
@@ -18018,7 +18018,7 @@ function fk(e, t) {
 	});
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/coord/cartesian/Grid.js
+//#region node_modules/echarts/lib/coord/cartesian/Grid.js
 var pk = [[3, 1], [0, 2]], mk = function() {
 	function e(e, t, n) {
 		this.type = "grid", this._coordsMap = {}, this._coordsList = [], this._axesMap = {}, this._axesList = [], this.axisPointerEnabled = !0, this.dimensions = lk, this._initCartesian(e, t, n), this.model = e;
@@ -18302,7 +18302,7 @@ var Ok = function(e, t, n, r, i, a) {
 	});
 };
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/component/axisPointer/modelHelper.js
+//#region node_modules/echarts/lib/component/axisPointer/modelHelper.js
 function kk(e, t) {
 	var n = {
 		axesInfo: {},
@@ -18416,7 +18416,7 @@ function zk(e) {
 	return e.type + "||" + e.id;
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/component/axis/AxisView.js
+//#region node_modules/echarts/lib/component/axis/AxisView.js
 var Bk = {}, Vk = function(e) {
 	i(t, e);
 	function t() {
@@ -18490,7 +18490,7 @@ function Wk(e) {
 	Hk(e).splitAreaColors = null;
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/component/axis/CartesianAxisView.js
+//#region node_modules/echarts/lib/component/axis/CartesianAxisView.js
 var Gk = [
 	"splitArea",
 	"splitLine",
@@ -18605,12 +18605,12 @@ function Qk(e) {
 	});
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/chart/scatter/install.js
+//#region node_modules/echarts/lib/chart/scatter/install.js
 function $k(e) {
 	pE(Qk), e.registerSeriesModel(JO), e.registerChartView($O), e.registerLayout(QD("scatter"));
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/component/helper/interactionMutex.js
+//#region node_modules/echarts/lib/component/helper/interactionMutex.js
 var eA = X();
 function tA(e, t) {
 	return !!eA(e)[t];
@@ -18621,7 +18621,7 @@ lC({
 	update: "update"
 }, Ae);
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/component/helper/cursorHelper.js
+//#region node_modules/echarts/lib/component/helper/cursorHelper.js
 var nA = {
 	axisPointer: 1,
 	tooltip: 1,
@@ -18636,7 +18636,7 @@ function rA(e, t, n) {
 	return !((a.zlevel - o.zlevel || a.z - o.z) <= 0);
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/component/helper/RoamController.js
+//#region node_modules/echarts/lib/component/helper/RoamController.js
 var iA = function(e) {
 	i(t, e);
 	function t(t) {
@@ -18799,7 +18799,7 @@ function pA(e, t, n) {
 	return !e || r && (!U(r) || t.event[r + "Key"]);
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/component/helper/sliderMove.js
+//#region node_modules/echarts/lib/component/helper/sliderMove.js
 function mA(e, t, n, r, i, a) {
 	e ||= 0;
 	var o = vo(n[1], -n[0]);
@@ -18826,7 +18826,7 @@ function gA(e, t) {
 	return Math.min(t[1] == null ? Infinity : t[1], Math.max(t[0] == null ? -Infinity : t[0], e));
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/component/axisPointer/BaseAxisPointer.js
+//#region node_modules/echarts/lib/component/axisPointer/BaseAxisPointer.js
 var _A = X(), vA = A, yA = z, bA = function() {
 	function e() {
 		this._dragging = !1, this.animationThreshold = 15;
@@ -18989,7 +18989,7 @@ function TA(e, t, n) {
 	});
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/component/axisPointer/viewHelper.js
+//#region node_modules/echarts/lib/component/axisPointer/viewHelper.js
 function EA(e) {
 	var t = e.get("type"), n = e.getModel(t + "Style"), r;
 	return t === "line" ? (r = n.getLineStyle(), r.fill = null) : t === "shadow" && (r = n.getAreaStyle(), r.stroke = null), r;
@@ -19081,7 +19081,7 @@ function FA(e, t, n) {
 	return [J(Qa(t[0], t[1]), e - n / 2), Qa(e + n / 2, J(t[0], t[1]))];
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/component/axisPointer/CartesianAxisPointer.js
+//#region node_modules/echarts/lib/component/axisPointer/CartesianAxisPointer.js
 var IA = function(e) {
 	i(t, e);
 	function t() {
@@ -19140,7 +19140,7 @@ function zA(e) {
 	return e.dim === "x" ? 0 : 1;
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/component/axisPointer/AxisPointerModel.js
+//#region node_modules/echarts/lib/component/axisPointer/AxisPointerModel.js
 var BA = function(e) {
 	i(t, e);
 	function t() {
@@ -19242,7 +19242,7 @@ function YA(e, t) {
 	}
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/component/axisPointer/AxisPointerView.js
+//#region node_modules/echarts/lib/component/axisPointer/AxisPointerView.js
 var XA = function(e) {
 	i(t, e);
 	function t() {
@@ -19266,7 +19266,7 @@ var XA = function(e) {
 	}, t.type = "axisPointer", t;
 }(Cy);
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/component/axisPointer/findPointFromSeries.js
+//#region node_modules/echarts/lib/component/axisPointer/findPointFromSeries.js
 function ZA(e, t) {
 	var n = [], r = e.seriesIndex, i;
 	if (r == null || !(i = t.getSeriesByIndex(r))) return { point: [] };
@@ -19290,7 +19290,7 @@ function ZA(e, t) {
 	};
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/component/axisPointer/axisTrigger.js
+//#region node_modules/echarts/lib/component/axisPointer/axisTrigger.js
 var QA = X();
 function $A(e, t, n) {
 	var r = e.currTrigger, i = [e.x, e.y], a = e, o = e.dispatchAction || z(n.dispatchAction, n), s = t.getComponent("axisPointer").coordSysAxesInfo;
@@ -19473,7 +19473,7 @@ function lj(e) {
 	return !e || e[0] == null || isNaN(e[0]) || e[1] == null || isNaN(e[1]);
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/component/axisPointer/install.js
+//#region node_modules/echarts/lib/component/axisPointer/install.js
 function uj(e) {
 	Vk.registerAxisPointerClass("CartesianAxisPointer", IA), e.registerComponentModel(BA), e.registerComponentView(XA), e.registerPreprocessor(function(e) {
 		if (e) {
@@ -19490,12 +19490,12 @@ function uj(e) {
 	}, $A);
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/component/grid/install.js
+//#region node_modules/echarts/lib/component/grid/install.js
 function dj(e) {
 	pE(Qk), pE(uj);
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/component/dataZoom/helper.js
+//#region node_modules/echarts/lib/component/dataZoom/helper.js
 var fj = [
 	"x",
 	"y",
@@ -19579,7 +19579,7 @@ function Sj(e, t) {
 	return n && e.getAxisProxy(n.dim, n.model.componentIndex) ? bj(n.model) : null;
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/component/dataZoom/DataZoomModel.js
+//#region node_modules/echarts/lib/component/dataZoom/DataZoomModel.js
 var Cj = function() {
 	function e() {
 		this.indexList = [], this.indexMap = [];
@@ -19761,7 +19761,7 @@ function Tj(e) {
 	}), t;
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/component/dataZoom/DataZoomView.js
+//#region node_modules/echarts/lib/component/dataZoom/DataZoomView.js
 var Ej = function(e) {
 	i(t, e);
 	function t() {
@@ -19924,7 +19924,7 @@ var Ej = function(e) {
 	}
 };
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/component/dataZoom/dataZoomAction.js
+//#region node_modules/echarts/lib/component/dataZoom/dataZoomAction.js
 function kj(e) {
 	e.registerAction("dataZoom", function(e, t) {
 		I(_j(t, e), function(t) {
@@ -19938,7 +19938,7 @@ function kj(e) {
 	});
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/component/dataZoom/installCommon.js
+//#region node_modules/echarts/lib/component/dataZoom/installCommon.js
 var Aj = Os();
 function jj(e) {
 	Aj(e, function() {
@@ -19948,7 +19948,7 @@ function jj(e) {
 	});
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/component/tooltip/TooltipModel.js
+//#region node_modules/echarts/lib/component/tooltip/TooltipModel.js
 var Mj = function(e) {
 	i(t, e);
 	function t() {
@@ -19999,7 +19999,7 @@ var Mj = function(e) {
 	}, t;
 }(hg);
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/component/tooltip/helper.js
+//#region node_modules/echarts/lib/component/tooltip/helper.js
 function Nj(e) {
 	var t = e.get("confine");
 	return t == null ? e.get("renderMode") === "richText" : !!t;
@@ -20033,7 +20033,7 @@ function Rj(e, t) {
 	return n ? t ? n[t] : n : null;
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/component/tooltip/TooltipHTMLContent.js
+//#region node_modules/echarts/lib/component/tooltip/TooltipHTMLContent.js
 var zj = Lj(Ij, "transition"), Bj = Lj(Fj, "transform"), Vj = "position:absolute;display:block;border-style:solid;white-space:nowrap;z-index:9999999;" + (o.transform3dSupported ? "will-change:transform;" : "");
 function Hj(e) {
 	return e = e === "left" ? "right" : e === "right" ? "left" : e === "top" ? "bottom" : "top", e;
@@ -20289,7 +20289,7 @@ function $j(e, t, n, r) {
 	e[0] = n, e[1] = r, e[2] = e[0] / t.getWidth(), e[3] = e[1] / t.getHeight();
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/component/tooltip/TooltipView.js
+//#region node_modules/echarts/lib/component/tooltip/TooltipView.js
 var eM = new Zl({ shape: {
 	x: -1,
 	y: -1,
@@ -20631,7 +20631,7 @@ function cM(e, t, n) {
 	}
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/component/tooltip/install.js
+//#region node_modules/echarts/lib/component/tooltip/install.js
 function lM(e) {
 	pE(uj), e.registerComponentModel(Mj), e.registerComponentView(tM), e.registerAction({
 		type: "showTip",
@@ -20644,7 +20644,7 @@ function lM(e) {
 	}, Ae);
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/component/dataZoom/InsideZoomModel.js
+//#region node_modules/echarts/lib/component/dataZoom/InsideZoomModel.js
 var uM = function(e) {
 	i(t, e);
 	function t() {
@@ -20784,7 +20784,7 @@ function yM(e) {
 	});
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/component/dataZoom/InsideZoomView.js
+//#region node_modules/echarts/lib/component/dataZoom/InsideZoomView.js
 var bM = function(e) {
 	i(t, e);
 	function t() {
@@ -20845,12 +20845,12 @@ var CM = {
 	}
 };
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/component/dataZoom/installDataZoomInside.js
+//#region node_modules/echarts/lib/component/dataZoom/installDataZoomInside.js
 function wM(e) {
 	jj(e), e.registerComponentModel(uM), e.registerComponentView(bM), yM(e);
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/component/dataZoom/SliderZoomModel.js
+//#region node_modules/echarts/lib/component/dataZoom/SliderZoomModel.js
 var TM = function(e) {
 	i(t, e);
 	function t() {
@@ -21359,17 +21359,17 @@ function RM(e) {
 	return e === "vertical" ? "ns-resize" : "ew-resize";
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/component/dataZoom/installDataZoomSlider.js
+//#region node_modules/echarts/lib/component/dataZoom/installDataZoomSlider.js
 function zM(e) {
 	e.registerComponentModel(TM), e.registerComponentView(FM), jj(e);
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/component/dataZoom/install.js
+//#region node_modules/echarts/lib/component/dataZoom/install.js
 function BM(e) {
 	pE(wM), pE(zM);
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/visual/aria.js
+//#region node_modules/echarts/lib/visual/aria.js
 var VM = {
 	label: { enabled: !0 },
 	decal: { show: !1 }
@@ -21502,7 +21502,7 @@ function GM(e, t) {
 	}
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/component/aria/preprocessor.js
+//#region node_modules/echarts/lib/component/aria/preprocessor.js
 function KM(e) {
 	if (!(!e || !e.aria)) {
 		var t = e.aria;
@@ -21517,12 +21517,12 @@ function KM(e) {
 	}
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/component/aria/install.js
+//#region node_modules/echarts/lib/component/aria/install.js
 function qM(e) {
 	e.registerPreprocessor(KM), e.registerVisual(e.PRIORITY.VISUAL.ARIA, WM);
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/zrender/lib/svg/SVGPathRebuilder.js
+//#region node_modules/zrender/lib/svg/SVGPathRebuilder.js
 var JM = Math.sin, YM = Math.cos, XM = Math.PI, ZM = Math.PI * 2, QM = 180 / XM, $M = function() {
 	function e() {}
 	return e.prototype.reset = function(e) {
@@ -21615,7 +21615,7 @@ function oN(e, t, n, r) {
 	} else r && e("stroke", eN);
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/zrender/lib/svg/core.js
+//#region node_modules/zrender/lib/svg/core.js
 var sN = "http://www.w3.org/2000/svg", cN = "http://www.w3.org/1999/xlink", lN = "http://www.w3.org/2000/xmlns/", uN = "http://www.w3.org/XML/1998/namespace", dN = "ecmeta_";
 function fN(e) {
 	return document.createElementNS(sN, e);
@@ -21702,13 +21702,13 @@ function yN(e, t, n, r) {
 	}, n);
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/zrender/lib/svg/cssClassId.js
+//#region node_modules/zrender/lib/svg/cssClassId.js
 var bN = 0;
 function xN() {
 	return bN++;
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/zrender/lib/svg/cssAnimation.js
+//#region node_modules/zrender/lib/svg/cssAnimation.js
 var SN = {
 	cubicIn: "0.32,0,0.67,0",
 	cubicOut: "0.33,1,0.68,1",
@@ -21863,7 +21863,7 @@ function AN(e, t, n, r) {
 	}
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/zrender/lib/svg/cssEmphasis.js
+//#region node_modules/zrender/lib/svg/cssEmphasis.js
 function jN(e, t, n) {
 	if (!e.ignore) if (e.isSilent()) {
 		var r = { "pointer-events": "none" };
@@ -21888,7 +21888,7 @@ function MN(e, t, n, r) {
 	a || (a = n.zrId + "-cls-" + xN(), n.cssStyleCache[i] = a, n.cssNodes["." + a + (r ? ":hover" : "")] = e), t.class = t.class ? t.class + " " + a : a;
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/zrender/lib/svg/graphic.js
+//#region node_modules/zrender/lib/svg/graphic.js
 var NN = Math.round;
 function PN(e) {
 	return e && U(e.src);
@@ -22079,7 +22079,7 @@ function $N(e, t, n) {
 	t["clip-path"] = Xr(a);
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/zrender/lib/svg/domapi.js
+//#region node_modules/zrender/lib/svg/domapi.js
 function eP(e) {
 	return document.createTextNode(e);
 }
@@ -22102,7 +22102,7 @@ function oP(e, t) {
 	e.textContent = t;
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/zrender/lib/svg/patch.js
+//#region node_modules/zrender/lib/svg/patch.js
 var sP = 58, cP = 120, lP = pN("", "");
 function uP(e) {
 	return e === void 0;
@@ -22172,7 +22172,7 @@ function bP(e, t) {
 	return t;
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/zrender/lib/svg/Painter.js
+//#region node_modules/zrender/lib/svg/Painter.js
 var xP = 0, SP = function() {
 	function e(e, t, n) {
 		if (this.type = "svg", this.configLayer = CP("configLayer"), this.storage = t, this._opts = n = M({}, n), this.root = e, this._id = "zr" + xP++, this._oldVNode = yN(n.width, n.height), e && !n.ssr) {
@@ -22307,12 +22307,12 @@ function wP(e, t, n, r) {
 	return i;
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/node_modules/echarts/lib/renderer/installSVGRenderer.js
+//#region node_modules/echarts/lib/renderer/installSVGRenderer.js
 function TP(e) {
 	e.registerPainter("svg", SP);
 }
 //#endregion
-//#region D:/Development/PycharmProjects/PythonProject6/site/browser/TrendChart.tsx
+//#region browser/TrendChart.tsx
 var EP = t(), DP = n();
 pE([
 	nO,
@@ -22333,6 +22333,7 @@ function OP({ series: e }) {
 		let a = matchMedia("(prefers-reduced-motion: reduce)"), o = () => {
 			let t = getComputedStyle(r), n = (e, n) => t.getPropertyValue(e).trim() || n, o = n("--si-muted", "#6b667e"), s = n("--si-primary", "#7655ce"), c = n("--si-line", "#e5e2ed");
 			i.setOption({
+				useUTC: !0,
 				animation: !a.matches,
 				animationDuration: 180,
 				backgroundColor: "transparent",

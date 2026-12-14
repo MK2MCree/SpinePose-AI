@@ -7,6 +7,29 @@ const personalApp = {
     videoObjectUrl: null,
     videoMetadata: null,
     activeTab: "rgb",
+    processing: false,
+    processingCaseId: null,
+    photoUrl: null,
+    caseId() {
+        return window.MindSpineCaseContext?.id?.() || new URLSearchParams(window.location.search).get("case_id");
+    },
+    resetPhoto() {
+        if (this.photoUrl) URL.revokeObjectURL(this.photoUrl);
+        this.photoUrl = null;
+        for (const id of ["personal-main-image", "personal-sub-image"]) this.el(id)?.removeAttribute("src");
+        this.el("personal-image-grid")?.classList.add("hidden");
+        this.el("personal-placeholder")?.classList.remove("hidden");
+        this.showAlternate(false);
+        this.el("personal-view-toggle").hidden = true;
+        this.resetMetrics();
+    },
+    previewFile(file, label) {
+        this.resetPhoto();
+        if (file?.type?.startsWith("image/")) {
+            this.photoUrl = URL.createObjectURL(file);
+            this.showDisplay(this.photoUrl, null, label, "");
+        }
+    },
     demoMode: false,
 
     el(id) {
@@ -15,53 +38,102 @@ const personalApp = {
 
     init() {
         this.demoMode = Boolean(window.MindSpineDemo?.usePersonalCase?.());
+        document.querySelectorAll("[data-personal-icon]").forEach((element) => {
+            if (window.SpineShell?.icon) element.innerHTML = window.SpineShell.icon(element.dataset.personalIcon);
+        });
         this.bindTabs();
-        this.bindFileInputs();
-        this.bindClick("btn-personal-rgb-analyze", () => this.analyzeRgb());
-        this.bindClick("btn-personal-dr-analyze", () => this.analyzeDr());
-        this.bindClick("btn-personal-video-prepare", () => this.prepareVideo());
-        this.setTab("rgb");
-        this.setStatus("请选择一种检测方式开始。", "#8A8F98");
+        this.bindClick("personal-more", () => this.el("personal-options").showModal());
+        this.bindClick("personal-info", () => this.el("personal-about").showModal());
+        this.bindClick("personal-view-toggle", () => this.showAlternate(this.el("personal-sub-card").hidden));
+        this.bindClick("demo-personal-reveal", () => {
+            this.renderDemoVisual(this.activeTab, !this.hasMetrics);
+            this.el("personal-stage-title").focus();
+        });
+        document.querySelectorAll("[data-close]").forEach((button) => {
+            button.addEventListener("click", () => button.closest("dialog").close());
+        });
+        this.el("personal-progress-overlay").addEventListener("cancel", (event) => event.preventDefault());
+        if (this.demoMode) {
+            window.MindSpineDemo.revealBanner();
+        } else {
+            this.bindFileInputs();
+            this.bindClick("personal-choose", () => this.el(`btn-personal-${this.activeTab}-import`).click());
+            this.bindClick("btn-personal-rgb-analyze", () => this.analyzeRgb());
+            this.bindClick("btn-personal-dr-analyze", () => this.analyzeDr());
+            this.bindClick("btn-personal-video-prepare", () => this.prepareVideo());
+        }
+        this.setTab(this.demoMode ? "dr" : "rgb");
         window.MindSpineDemo?.decorateLinks?.();
-        if (this.demoMode) this.renderDemo();
     },
 
-    renderDemo() {
-        window.MindSpineDemo.revealBanner();
-        window.MindSpineDemo.decorateLinks();
-        this.setTab("dr");
-    },
-
-    renderDemoVisual(name) {
-        const asset = (key) => window.MindSpineDemo?.asset?.(key) || "";
-        const files = {
-            rgb: ["surface-rgb-side.png · 本地体表 RGB", "rgb-dropzone"],
-            dr: ["1L121038.jpg · 本地原始侧位 DR", "dr-dropzone"],
-            video: ["demo_side_gait.mp4 · 视频流程静态预览", "video-dropzone"],
-        };
-        const [fileName, dropzone] = files[name] || files.dr;
-        const fileNameNode = this.el(`${name}-file-name`);
-        if (fileNameNode) fileNameNode.textContent = fileName;
-        this.el(dropzone)?.classList.add("is-ready");
-
-        if (name === "rgb") {
-            this.showDisplay(asset("surface_rgb"), asset("lateral_pseudo_dr"), "体表 RGB 原始资料（本地）", "侧位类 DR 算法可视化（非原始 DR）");
-            this.updateMetrics({ LL: 42.0, SSA: 34.8, HARRISON_A: 14.6, LCI: 6.1 }, []);
-            this.el("personal-result-source").textContent = "本地体表资料 + 算法可视化 · 非诊断";
-            this.setStatus("已载入体表 RGB 和对应的侧位类 DR 可视化。类 DR 不是原始 X 光，数值为演示结构化记录，需专业复核。", "#FDE68A");
-            return;
-        }
-        if (name === "video") {
-            this.showDisplay(asset("video_pose"), asset("gait_silhouette"), "视频姿态叠加帧（静态预览）", "步态剪影序列（协议视觉化）");
+    renderDemoVisual(name, reveal = false) {
+        const rgb = name === "rgb";
+        const asset = (key) => window.MindSpineDemo.asset(key);
+        this.showDisplay(asset(rgb ? "surface_rgb" : "real_lateral_dr"),
+            reveal ? asset("lateral_pseudo_dr") : null,
+            rgb ? "侧位 RGB 照片" : "腰椎侧位 DR", "类 DR · 算法生成图");
+        if (reveal) {
+            const record = window.MindSpineDemo.workspace().legacy_timeline.find((row) => row.kind === name);
+            this.updateMetrics({ ...record.payload.angles, LCI: null }, []);
+            this.el("personal-result-source").textContent = "示例记录 · 无已确认的物理尺度";
+            this.el("personal-slip-container").textContent = "";
+        } else {
             this.resetMetrics();
-            this.el("personal-result-source").textContent = "本地视频流程可视化 · 不输出疾病判定";
-            this.setStatus("已载入视频姿态叠加帧和步态剪影序列。这些用于展示关键点与采集质量，不构成脊柱侧弯或疾病筛查结论。", "#FDE68A");
-            return;
         }
-        this.showDisplay(asset("real_lateral_dr"), asset("lateral_pseudo_dr"), "原始侧位 DR / X 光（本地授权资料）", "体表配对侧位类 DR（算法可视化）");
-        this.updateMetrics({ LL: 43.1, SSA: 35.2, HARRISON_A: 13.7, LCI: 5.7 }, []);
-        this.el("personal-result-source").textContent = "本地原始 DR + 算法可视化 · 数值为演示记录";
-        this.setStatus("原始侧位 DR 与体表配对生成的类 DR 已分别载入。两者不可混同；界面数值只用于演示，不能构成诊断。", "#86EFAC");
+        this.syncStage();
+    },
+
+    syncStage() {
+        const rgb = this.activeTab === "rgb";
+        const file = rgb ? this.rgbFile : this.drFile;
+        const selected = !!file;
+        const done = this.hasMetrics;
+        const demo = this.demoMode;
+        const dicom = !rgb && /\.(dcm|dicom)$/i.test(file?.name);
+        const step = 1 + Number(selected) + Number(done);
+        this.el("personal-step").textContent = `第 ${step} 步，共 3 步`;
+        document.querySelectorAll(".wizard-state i").forEach((dot, i) => dot.classList.toggle("filled", i < step));
+        document.querySelector(".wizard-state").classList.toggle("done", done);
+        const kind = rgb ? "侧位 RGB 照片" : "腰椎侧位 DR";
+        const title = done ? "测量结果" : selected || demo ? "确认影像" : "选择检测方式";
+        const description = done
+            ? demo ? "以下为预设的演示数值，仅用于了解检测流程。" : "自动测量结果请交由专业人员复核，不能单独用于诊断。"
+            : demo ? `本次使用项目自带的${kind} 样片，不需要上传个人资料。`
+            : selected ? "请确认所选资料。开始后将上传文件，并尝试将结果写入当前健康档案。"
+            : rgb ? "选择一张清晰的侧位照片，生成类 DR 图并进行辅助测量。"
+            : "选择一张侧位 DR 或 X 光影像，定位关键点并进行辅助测量。";
+        this.el("personal-stage-title").textContent = title;
+        this.el("personal-stage-description").textContent = description;
+        this.el("personal-placeholder-description").textContent = dicom ? "开始测量后读取 DICOM 预览" : `将${kind}拖到这里`;
+        this.el("personal-choose").hidden = demo || selected;
+        this.el("personal-modes").hidden = demo;
+        this.el("personal-input-attributes").hidden = done;
+        this.el("personal-film").classList.toggle("dicom-file", dicom && !done);
+        this.el("personal-source").textContent = demo ? rgb ? "独立样片 02" : "独立样片 01" : file?.name || "本机文件";
+        const format = file?.type?.split("/")[1] || file?.name?.split(".").pop() || "";
+        this.el("personal-format").textContent = demo ? rgb ? "PNG" : "JPEG" : dicom ? "DICOM"
+            : selected ? format.toUpperCase() : rgb ? "JPEG、PNG、WebP" : "常用图片、DICOM";
+        this.el("personal-spacing").parentElement.hidden = !demo;
+        this.el("personal-scale-row").title = dicom ? "优先读取 DICOM 信息" : "未核对时不显示毫米值";
+        this.el("personal-scale-row").hidden = demo || !selected || rgb || done;
+        this.el("personal-dr-summary").hidden = !done;
+        this.el("personal-archive").hidden = !done;
+        this.el("demo-personal-reveal").hidden = !demo;
+        this.el("demo-personal-reveal").textContent = done ? "返回样片" : "查看测量结果";
+        this.el("demo-personal-reveal").classList.toggle("primary", !done);
+        for (const key of ["dr", "rgb"]) {
+            const active = key === this.activeTab;
+            this.el(`tab-personal-${key}`).setAttribute("aria-pressed", String(active));
+            this.el(`panel-personal-${key}`).hidden = demo || !active;
+            if (!active || demo) continue;
+            const pick = this.el(`btn-personal-${key}-import`);
+            const run = this.el(`btn-personal-${key}-analyze`);
+            pick.classList.toggle("primary", !selected);
+            pick.classList.toggle("link", selected);
+            pick.textContent = selected ? "更换文件" : rgb ? "选择侧位照片" : "选择 DR 影像";
+            run.hidden = !selected || done;
+            run.disabled = !selected || this.processing;
+        }
     },
 
     bindClick(id, handler) {
@@ -72,59 +144,47 @@ const personalApp = {
     },
 
     bindTabs() {
-        ["rgb", "dr", "video"].forEach((name) => {
+        for (const name of ["rgb", "dr", "video"]) {
             this.bindClick(`tab-personal-${name}`, () => this.setTab(name));
+        }
+        this.el("personal-options").querySelectorAll("[data-mode]").forEach((button) => {
+            button.addEventListener("click", () => {
+                this.el("personal-options").close();
+                this.setTab(button.dataset.mode);
+            });
         });
     },
 
     setTab(name) {
+        if (this.processing) return;
         if (name === "video") {
             const destination = new URL("gait-workspace.html", window.location.href);
-            const caseId = new URLSearchParams(window.location.search).get("case_id");
+            const caseId = this.caseId();
             if (caseId) destination.searchParams.set("case_id", caseId);
             window.location.assign(destination.pathname + destination.search);
             return;
         }
+        if (this.initialized && this.activeTab === name) return;
+        this.initialized = true;
         this.activeTab = name;
-        const stage = {
-            rgb: {
-                title: "从一张侧位照片开始",
-                description: "导入侧面 RGB 照片后，系统会连续完成朝向标准化、ROI 裁剪、类 DR 图生成与 DR 测算。",
-                placeholder: "导入侧面 RGB 照片后，系统会自动生成类 DR 图并完成后续影像测算。",
-            },
-            dr: {
-                title: "导入 DR / X 光影像",
-                description: "请选择一张 DR 或 X 光影像，系统会对该影像进行智能测算并展示对应结果。",
-                placeholder: "导入一张 DR 或 X 光影像后，系统会显示该影像的智能测算结果。",
-            },
-            video: {
-                title: "导入侧面自然步态视频",
-                description: "请选择单人、全身可见的侧面自然行走视频。当前仅做本地素材检查与病例归档；独立视频 Worker 未验收，不会生成筛查结论。",
-                placeholder: "导入单人、全身可见的侧面自然行走视频后，可先完成本地素材检查与病例归档。",
-            },
-        }[name];
-
-        ["rgb", "dr", "video"].forEach((key) => {
-            const tab = this.el(`tab-personal-${key}`);
-            const panel = this.el(`panel-personal-${key}`);
-            const selected = key === name;
-            if (tab) tab.setAttribute("aria-selected", String(selected));
-            if (panel) {
-                panel.classList.toggle("hidden", !selected);
-                panel.classList.toggle("flex", selected);
-            }
-        });
-        this.el("personal-stage-title").textContent = stage.title;
-        this.el("personal-stage-description").textContent = stage.description;
-        this.el("personal-placeholder-description").textContent = stage.placeholder;
-        this.el("personal-dr-summary").classList.toggle("hidden", name === "video");
-        // The independently reproduced video worker is not enabled yet. Never
-        // show a blank probability panel that could be mistaken for a result.
-        this.el("personal-video-summary")?.classList.add("hidden");
-        if (this.demoMode) this.renderDemoVisual(name);
+        this.setStatus("");
+        if (this.demoMode) {
+            this.renderDemoVisual(name);
+            return;
+        }
+        this.el("personal-main-label").textContent = name === "rgb" ? "侧位 RGB 照片" : "侧位 DR / X 光";
+        this.previewFile(name === "rgb" ? this.rgbFile : this.drFile, "待分析资料");
+        this.syncStage();
     },
 
     bindFileInputs() {
+        this.el("personal-film").addEventListener("dragover", (event) => event.preventDefault());
+        this.el("personal-film").addEventListener("drop", (event) => {
+            event.preventDefault();
+            if (this.processing) return;
+            const file = event.dataTransfer?.files?.[0];
+            if (file) this.importFile(file, this.activeTab);
+        });
         this.bindFileControl({
             buttonId: "btn-personal-rgb-import",
             dropzoneId: "rgb-dropzone",
@@ -157,12 +217,6 @@ const personalApp = {
             choose();
         });
         dropzone?.addEventListener("click", choose);
-        dropzone?.addEventListener("keydown", (event) => {
-            if (event.key === "Enter" || event.key === " ") {
-                event.preventDefault();
-                choose();
-            }
-        });
         ["dragenter", "dragover"].forEach((type) => dropzone?.addEventListener(type, (event) => {
             event.preventDefault();
             dropzone.classList.add("is-dragging");
@@ -198,39 +252,49 @@ const personalApp = {
         input.click();
     },
 
+    importFile(file, mode) {
+        if (mode === "rgb" && file.type.startsWith("image/")) return this.setRgbFile(file);
+        if (mode === "dr" && (file.type.startsWith("image/") || /\.(dcm|dicom)$/i.test(file.name))) return this.setDrFile(file);
+        this.setStatus("所选文件格式不受支持，请重新选择。", "#EF4444");
+    },
+
     setRgbFile(file) {
+        if (this.processing || this.demoMode) return;
+        this.setTab("rgb");
         this.rgbFile = file;
         this.rgbImageId = null;
         this.el("rgb-file-name").textContent = file.name;
         this.el("rgb-dropzone").classList.add("is-ready");
         this.el("btn-personal-rgb-analyze").disabled = false;
-        this.showDisplay(URL.createObjectURL(file), null, "待分析的 RGB 照片", "");
-        this.resetMetrics();
+        this.previewFile(file, "待分析的 RGB 照片");
         this.el("personal-result-source").textContent = "RGB 待分析";
-        this.setStatus("照片已导入，点击“开始一键分析”。", "#22C55E");
+        this.setStatus("");
+        this.syncStage();
     },
 
     setDrFile(file) {
+        if (this.processing || this.demoMode) return;
+        this.setTab("dr");
         this.drFile = file;
         this.drImageId = null;
         this.el("dr-file-name").textContent = file.name;
         this.el("dr-dropzone").classList.add("is-ready");
         this.el("btn-personal-dr-analyze").disabled = false;
-        if (file.type.startsWith("image/")) {
-            this.showDisplay(URL.createObjectURL(file), null, "待分析的 DR / X 光图像", "");
-        }
-        this.resetMetrics();
+        this.el("personal-main-label").textContent = "侧位 DR / X 光";
+        this.previewFile(file, "待分析的 DR / X 光图像");
         this.el("personal-result-source").textContent = "DR 待分析";
-        this.setStatus("影像已导入，点击“运行 DR 智能测算”。", "#22C55E");
+        this.setStatus("");
+        this.syncStage();
     },
 
     setVideoFile(file) {
+        if (this.processing) return;
         this.videoFile = file;
         this.videoMetadata = { file_size_bytes: file.size };
         this.el("video-file-name").textContent = file.name;
         this.el("video-dropzone").classList.add("is-ready");
         this.el("btn-personal-video-prepare").disabled = false;
-        this.resetVideoSummary();
+        this.el("personal-video-summary").hidden = true;
         if (this.videoObjectUrl) URL.revokeObjectURL(this.videoObjectUrl);
         this.videoObjectUrl = URL.createObjectURL(file);
         const video = this.el("personal-video-preview");
@@ -238,6 +302,7 @@ const personalApp = {
         video.src = this.videoObjectUrl;
         card.classList.remove("hidden");
         video.onloadedmetadata = () => {
+            if (this.videoFile !== file) return;
             const duration = Number.isFinite(video.duration) ? `${video.duration.toFixed(1)} 秒` : "时长读取中";
             this.videoMetadata = {
                 ...this.videoMetadata,
@@ -251,6 +316,7 @@ const personalApp = {
     },
 
     async analyzeRgb() {
+        if (this.processing) return;
         if (this.demoMode) { this.setStatus("演示数据已完成载入；不会在演示模式运行真实分析。", "#FDE68A"); return; }
         if (!this.rgbFile) {
             this.setStatus("请先导入侧位 RGB 照片。", "#EF4444");
@@ -274,7 +340,6 @@ const personalApp = {
             this.setProgress(0, "done", "照片已安全写入当前本地会话。");
 
             this.setProgress(1, "active", "正在判断人体朝向...");
-            await this.wait(220);
             this.setProgress(1, "done", "已按统一侧位规范完成朝向处理。");
 
             this.setProgress(2, "active", "正在寻找脊柱 ROI...");
@@ -326,7 +391,7 @@ const personalApp = {
                     detected: measured,
                     angles: result.angles || {},
                     slips: Array.isArray(result.slips) ? result.slips : [],
-                    pipeline: "rgb_to_pseudo_dr",
+                    pipeline: "rgb_to_pseudo_dr", generated_image: true,
                 },
             });
             if (result.detected === false || !result.angles) {
@@ -334,7 +399,8 @@ const personalApp = {
                 this.el("personal-result-source").textContent = "未检出关键点";
                 this.setStatus(`${result.message || "未检出可测量关键点，指标保持为空。"}${caseSaved ? " 已记入病例。" : " 病例记录未保存。"}`, "#F59E0B");
             } else {
-                this.updateMetrics(result.angles, result.slips);
+                this.updateMetrics({ ...result.angles, LCI: null }, []);
+                this.el("personal-slip-container").textContent = "缺少已核对的物理尺度，暂不展示毫米值。";
                 this.el("personal-result-source").textContent = "RGB → 类 DR → 测算";
                 this.setStatus(`${result.message || "RGB 一键分析完成。"}${caseSaved ? " 已记入病例。" : " 病例记录未保存。"}`, "#22C55E");
             }
@@ -347,17 +413,19 @@ const personalApp = {
             this.setStatus(error.message || "RGB 一键分析失败，请稍后重试。", "#EF4444");
             await this.closeProgress(false);
         } finally {
-            this.setButtonBusy("btn-personal-rgb-analyze", false, "开始一键分析");
+            this.setButtonBusy("btn-personal-rgb-analyze", false, "开始分析");
         }
     },
 
     async analyzeDr() {
+        if (this.processing) return;
         if (this.demoMode) { this.setStatus("演示数据已完成载入；不会在演示模式运行真实分析。", "#FDE68A"); return; }
         if (!this.drFile) {
             this.setStatus("请先导入 DR 或 X 光影像。", "#EF4444");
             return;
         }
-        const steps = ["上传并读取影像", "朝向校正", "关键点定位", "完成角度与滑脱测算"];
+        if (!this.el("personal-scale-input").reportValidity()) return;
+        const steps = ["上传并读取影像", "朝向校正", "关键点定位", "整理测量结果"];
         this.openProgress("正在进行 DR 智能测算", steps);
         this.resetMetrics();
         this.setButtonBusy("btn-personal-dr-analyze", true, "测算进行中...");
@@ -368,10 +436,13 @@ const personalApp = {
             this.showDisplay(upload.preview_b64, null, "已读取 DR / X 光图像", "");
             this.setProgress(0, "done", "影像已安全写入当前本地会话。");
             this.setProgress(1, "active", "正在统一影像朝向...");
-            await this.wait(180);
             this.setProgress(1, "done", "朝向校正已进入测算管线。");
             this.setProgress(2, "active", "正在定位椎体与骶骨关键点...");
-            const scale = Number.parseFloat(this.el("personal-scale-input").value) || 1.5;
+            const parsed = Number.parseFloat(this.el("personal-scale-input").value);
+            const dicomScale = Number(upload.dicom_info?.auto_scale);
+            const useDicom = Number(upload.dicom_info?.ww) > 0 && Number.isFinite(dicomScale) && dicomScale >= 0.1 && dicomScale <= 10;
+            const scale = useDicom ? dicomScale : parsed;
+            if (!Number.isFinite(scale) || scale < 0.1 || scale > 10) throw new Error("请检查比例尺，范围为 0.1 到 10 px/mm。");
             const result = await this.requestJson("/api/xray", this.jsonOptions({ id: this.drImageId, scale }));
             this.assertOk(result);
             this.showDisplay(result.main_img_b64, result.sub_img_b64, "DR 测算结果", "朝向标准化后的影像");
@@ -386,7 +457,9 @@ const personalApp = {
                     detected: measured,
                     angles: result.angles || {},
                     slips: Array.isArray(result.slips) ? result.slips : [],
-                    scale,
+                    scale: result.calibration?.pixels_per_mm ?? null,
+                    scale_source: result.calibration?.source || "unavailable",
+                    calibration: result.calibration || { calibrated: false },
                 },
             });
             this.setProgress(2, "done", result.detected === false ? "未检出可用关键点。" : "关键点定位完成。");
@@ -396,11 +469,15 @@ const personalApp = {
                 this.el("personal-result-source").textContent = "未检出关键点";
                 this.setStatus(`${result.message || "未检出可测量关键点，指标保持为空。"}${caseSaved ? " 已记入病例。" : " 病例记录未保存。"}`, "#F59E0B");
             } else {
-                this.updateMetrics(result.angles, result.slips);
-                this.el("personal-result-source").textContent = "DR 智能测算";
+                const verified = result.calibration?.calibrated === true;
+                this.updateMetrics(verified ? result.angles : { ...result.angles, LCI: null }, verified ? result.slips : []);
+                if (!verified) this.el("personal-slip-container").textContent = "节段位移未测量。当前物理尺度未核对。";
+                this.el("personal-result-source").textContent = verified
+                    ? `DR 智能测算 · DICOM ${Number(result.calibration.pixels_per_mm).toFixed(3)} px/mm`
+                    : "DR 智能测算 · 比例尺未核对";
                 this.setStatus(`${result.message || "DR 智能测算完成。"}${caseSaved ? " 已记入病例。" : " 病例记录未保存。"}`, "#22C55E");
             }
-            this.setProgress(3, "done", result.detected === false ? "未生成指标。" : "角度与位移测算完成。");
+            this.setProgress(3, "done", result.detected === false ? "未生成指标。" : "测量结果已整理。");
             await this.closeProgress(true);
         } catch (error) {
             this.setCurrentProgressFailed(error.message || "DR 测算失败，请稍后重试。");
@@ -409,11 +486,12 @@ const personalApp = {
             this.setStatus(error.message || "DR 测算失败，请稍后重试。", "#EF4444");
             await this.closeProgress(false);
         } finally {
-            this.setButtonBusy("btn-personal-dr-analyze", false, "运行 DR 智能测算");
+            this.setButtonBusy("btn-personal-dr-analyze", false, "开始测量");
         }
     },
 
     async prepareVideo() {
+        if (this.processing) return;
         if (this.demoMode) { this.setStatus("演示中的视频协议任务已完成；不会在演示模式上传或处理视频。", "#FDE68A"); return; }
         if (!this.videoFile) {
             this.setStatus("请先导入单人侧位步态视频。", "#EF4444");
@@ -424,15 +502,13 @@ const personalApp = {
         this.setButtonBusy("btn-personal-video-prepare", true, "检查中...");
         try {
             this.setProgress(0, "active");
-            await this.wait(260);
-            this.setProgress(0, "done");
-            this.setProgress(1, "active");
-            await this.wait(650);
-            this.setProgress(1, "done");
-            this.setProgress(2, "active");
-            await this.wait(520);
-            this.setProgress(2, "done");
-            this.el("personal-result-source").textContent = "视频素材已归档";
+            const meta = this.videoMetadata || {};
+            if (!(meta.duration_seconds > 0) || !meta.resolution || !(meta.file_size_bytes > 0)) {
+                throw new Error("尚未读取到完整的视频时长与尺寸，请等待预览就绪或更换文件。");
+            }
+            this.setProgress(0, "done", "已读取视频元数据。");
+            this.setProgress(1, "done", "已检查时长与画面尺寸。");
+            this.setProgress(2, "active", "正在保存素材信息。");
             const caseSaved = await this.saveCaseEntry({
                 kind: "video",
                 status: "prepared",
@@ -441,7 +517,10 @@ const personalApp = {
                 source_filename: this.videoFile.name,
                 payload: this.videoMetadata || {},
             });
-            this.setStatus(`视频已完成本地素材检查。${caseSaved ? " 已记入病例。" : " 病例记录未保存。"}`, "#22C55E");
+            if (!caseSaved) throw new Error("视频信息未写入病例，请重试。");
+            this.setProgress(2, "done", "素材信息已保存。");
+            this.el("personal-result-source").textContent = "视频信息已归档";
+            this.setStatus("已记录视频时长和尺寸，未上传视频文件。", "#22C55E");
             await this.closeProgress(true);
         } catch (error) {
             this.setCurrentProgressFailed(error.message || "视频准备失败。");
@@ -467,12 +546,13 @@ const personalApp = {
 
     async saveCaseEntry(entry) {
         try {
-            const caseId = window.MindSpineCaseContext?.id?.() || new URLSearchParams(window.location.search).get("case_id");
+            const caseId = this.caseId();
+            if (this.processing && caseId !== this.processingCaseId) return false;
             const imageId = entry.kind === "dr" ? this.drImageId : entry.kind === "rgb" ? this.rgbImageId : null;
             const body = { ...entry, ...(caseId ? { case_id: caseId } : {}), payload: { ...entry.payload, ...(imageId ? { image_id: imageId } : {}) } };
             const data = await this.requestJson("/api/personal-case/entries", this.jsonOptions(body));
             this.assertOk(data);
-            if (data.entry?.case_id) window.MindSpineCaseContext?.setCaseId?.(data.entry.case_id);
+            if (data.entry?.case_id && this.caseId() === caseId) window.MindSpineCaseContext?.setCaseId?.(data.entry.case_id);
             return true;
         } catch (error) {
             console.warn("病例记录未保存", error);
@@ -505,35 +585,42 @@ const personalApp = {
         const grid = this.el("personal-image-grid");
         const main = this.el("personal-main-image");
         const sub = this.el("personal-sub-image");
-        const subCard = this.el("personal-sub-card");
         placeholder.classList.add("hidden");
         grid.classList.remove("hidden");
         main.src = mainSrc || "";
-        this.el("personal-main-label").textContent = mainLabel || "结果图像";
+        main.alt = this.el("personal-main-label").textContent = mainLabel || "结果图像";
         if (subSrc) {
             sub.src = subSrc;
-            subCard.classList.remove("hidden");
-            this.el("personal-sub-label").textContent = subLabel || "输入图像";
+            sub.alt = this.el("personal-sub-label").textContent = subLabel || "输入图像";
         } else {
-            sub.src = "";
-            subCard.classList.add("hidden");
+            sub.removeAttribute("src");
         }
+        this.el("personal-view-toggle").hidden = !subSrc;
+        this.showAlternate(false);
+    },
+
+    showAlternate(showSub) {
+        this.el("personal-main-card").hidden = this.el("personal-main-label").hidden = showSub;
+        this.el("personal-sub-card").hidden = this.el("personal-sub-label").hidden = !showSub;
+        this.el("personal-view-toggle").textContent = this.demoMode
+            ? showSub ? "查看原始资料" : "查看生成图"
+            : showSub ? "查看主图" : "查看对照图";
     },
 
     resetMetrics() {
-        const values = [
-            ["personal-val-ll", "°"], ["personal-val-ss", "°"], ["personal-val-lca", "°"], ["personal-val-lci", "mm"],
-        ];
-        values.forEach(([id, unit]) => {
-            this.el(id).innerHTML = `--<small class="text-[10px] opacity-70">${unit}</small>`;
-        });
-        this.el("personal-slip-container").textContent = "完成 DR 测算后显示节段位移信息。";
+        this.hasMetrics = false;
+        this.el("personal-dr-summary").hidden = true;
+        this.el("personal-result-source").textContent = "";
+        for (const key of ["ll", "ss", "lca", "lci"]) this.el(`personal-val-${key}`).textContent = "";
+        this.el("personal-slip-container").textContent = "";
     },
 
     updateMetrics(angles, slips) {
+        this.hasMetrics = true;
         const value = (id, number, unit) => {
-            const display = number === null || number === undefined ? "--" : String(number);
-            this.el(id).innerHTML = `${display}<small class="text-[10px] opacity-70">${unit}</small>`;
+            const valid = Number.isFinite(number);
+            this.el(id).textContent = valid ? `${number}${unit}` : "未测量";
+            this.el(id).classList.toggle("unmeasured", !valid);
         };
         value("personal-val-ll", angles.LL, "°");
         value("personal-val-ss", angles.SSA ?? angles.SS, "°");
@@ -542,21 +629,17 @@ const personalApp = {
         const container = this.el("personal-slip-container");
         container.replaceChildren();
         if (!Array.isArray(slips) || slips.length === 0) {
-            container.textContent = "未见明显节段滑脱异常。";
-            container.classList.remove("text-si-muted");
-            container.classList.add("text-si-success");
+            container.textContent = "本次没有可用的节段位移结果。";
             return;
         }
-        container.classList.remove("text-si-success");
-        container.classList.add("text-si-text-2");
         slips.forEach((slip) => {
             const row = document.createElement("div");
-            row.className = "flex items-center justify-between gap-3 py-1.5 border-b border-white/5 last:border-0";
+            row.className = "between";
             const segment = document.createElement("span");
             segment.textContent = `节段 ${slip.segment ?? "--"}`;
             const distance = document.createElement("span");
             const signed = Number(slip.distance) > 0 ? "+" : "";
-            distance.className = "font-mono";
+            distance.className = "num";
             distance.textContent = `${signed}${slip.distance ?? "--"} mm`;
             row.append(segment, distance);
             container.append(row);
@@ -564,22 +647,28 @@ const personalApp = {
     },
 
     openProgress(title, steps) {
+        this.processing = true;
+        this.processingCaseId = this.caseId();
         const overlay = this.el("personal-progress-overlay");
-        overlay.classList.remove("hidden");
-        overlay.classList.add("flex");
+        overlay.showModal();
         this.el("personal-progress-title").textContent = title;
         this.el("personal-progress-message").textContent = "请保持此页面打开，正在按步骤处理。";
         this.el("personal-progress-bar").style.width = "0%";
-        this.el("personal-progress-list").replaceChildren();
+        this.el("personal-progress-list").replaceChildren(...steps.map((step) => {
+            const row = document.createElement("li");
+            row.textContent = step;
+            return row;
+        }));
         this.progressCount = steps.length;
         this.currentProgressIndex = -1;
     },
 
-    setProgress(index, state) {
+    setProgress(index, state, detail = "") {
         this.currentProgressIndex = index;
+        this.el("personal-progress-list").children[index].dataset.state = state;
         const percent = Math.max(0, Math.min(100, ((index + (state === "done" ? 1 : .45)) / this.progressCount) * 100));
         this.el("personal-progress-bar").style.width = `${percent}%`;
-        this.el("personal-progress-message").textContent = state === "failed" ? "处理未完成，请检查输入后重试。" : "正在处理，请稍候。";
+        this.el("personal-progress-message").textContent = detail || (state === "failed" ? "处理未完成，请检查输入后重试。" : "正在处理，请稍候。");
     },
 
     setCurrentProgressFailed(detail) {
@@ -591,26 +680,30 @@ const personalApp = {
     async closeProgress(success) {
         const message = success ? "处理完成，正在展示结果。" : "处理未完成，已保留可用预览与空白指标。";
         this.el("personal-progress-message").textContent = message;
-        await this.wait(success ? 700 : 1800);
-        const overlay = this.el("personal-progress-overlay");
-        overlay.classList.add("hidden");
-        overlay.classList.remove("flex");
+        if (!success) await this.wait(550);
+        this.el("personal-progress-overlay").close();
     },
 
     setButtonBusy(id, busy, idleLabel) {
+        if (!busy) {
+            this.processing = false;
+            this.processingCaseId = null;
+        }
         const button = this.el(id);
         if (!button) return;
         button.disabled = busy || (id.includes("rgb") && !this.rgbFile) || (id.includes("dr") && !this.drFile) || (id.includes("video") && !this.videoFile);
-        button.innerHTML = busy
-            ? '<i class="fa-solid fa-circle-notch animate-spin mr-2"></i>处理中...'
-            : `<i class="fa-solid fa-${id.includes("video") ? "list-check" : id.includes("dr") ? "crosshairs" : "play"} mr-2"></i>${idleLabel}`;
+        button.textContent = busy ? "处理中…" : idleLabel;
+        if (!busy) {
+            this.syncStage();
+            if (this.hasMetrics) this.el("personal-stage-title").focus();
+        }
     },
 
     setStatus(message, color) {
         const status = this.el("personal-status");
         status.textContent = message;
         const tones = { "#EF4444": "danger", "#22C55E": "success", "#86EFAC": "success", "#F59E0B": "warning", "#FDE68A": "warning" };
-        status.style.color = `var(--si-${tones[String(color).toUpperCase()] || "muted"})`;
+        status.dataset.tone = tones[String(color).toUpperCase()] || "muted";
     },
 
     wait(milliseconds) {

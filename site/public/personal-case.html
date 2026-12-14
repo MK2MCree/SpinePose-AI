@@ -2,65 +2,80 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>我的病例 · 脊见智诊 SpineInsight</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover">
+    <title>健康档案 · 脊见智诊 SpineInsight</title>
     <link rel="icon" type="image/png" sizes="32x32" href="brand/favicon-32.png">
     <link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
     <script src="theme.js"></script>
+    <script src="shell.js" defer></script>
     <script src="vendor/tailwindcss-3.4.17/tailwind.min.js"></script>
     <script src="tailwind-theme.js"></script>
     <link rel="stylesheet" href="theme.css">
     <link href="vendor/fontawesome-free-6.0.0/css/all.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=20261101-theme">
     <link rel="stylesheet" href="spine-questionnaire.css?v=20260930-intake4">
     <link rel="stylesheet" href="workbench.css?v=20261101-theme">
-    <style>
-        .case-shell{width:min(1220px,calc(100vw - 32px));margin:0 auto;padding:24px 0 56px}
-        .case-card{border:1px solid var(--si-line)!important;background:var(--si-surface)!important;border-radius:16px!important;box-shadow:var(--si-shadow-1)!important}
-        .case-tab[aria-selected="true"]{color:var(--si-text);border-color:var(--si-primary-line);background:var(--si-primary-soft)}
-        .case-tab[aria-selected="false"]{color:var(--si-muted);border-color:var(--si-line);background:var(--si-surface)}
-        .case-tab[aria-selected="false"]:hover{color:var(--si-text);background:var(--si-surface-2)}
-        .case-modal{background:var(--si-backdrop);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
-        .case-modal-card{width:min(820px,calc(100vw - 48px));max-height:calc(100dvh - 32px);overflow:auto;isolation:isolate;box-shadow:var(--si-shadow-3)!important}
-        .case-modal-card input,.case-modal-card select,.case-modal-card textarea{background:var(--si-surface)!important;border-color:var(--si-line-strong)!important;color:var(--si-text)!important}
-        .case-modal-card input:focus,.case-modal-card select:focus,.case-modal-card textarea:focus{border-color:var(--si-primary)!important;box-shadow:var(--si-focus)}
-        .case-modal-card input::placeholder,.case-modal-card textarea::placeholder{color:var(--si-faint)!important;opacity:1}
-        .case-modal-card select option{color:var(--si-text);background:var(--si-surface)}
-        .case-modal-card fieldset{background:var(--si-surface-2)!important;border-color:var(--si-line)!important}
-        .case-modal-card h3{font-size:20px!important}
-        .trend-point{fill:var(--si-surface);stroke:var(--si-primary);stroke-width:3}
-        .trend-line{fill:none;stroke:var(--si-primary);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
-        .timeline-entry{position:relative}
-        .timeline-entry:not(:last-child):after{content:"";position:absolute;left:17px;top:42px;bottom:-17px;width:1px;background:var(--si-line)}
-        #spine-agent-workbench{display:block}
-        .case-demo{width:min(1220px,calc(100vw - 32px));margin:16px auto 0}
-        .case-actions{display:flex;flex-wrap:wrap;gap:8px}
-        .intake-section{border:1px solid var(--si-line);border-radius:12px;padding:18px;display:grid;gap:14px;background:var(--si-surface-2)}
-        .intake-section legend{font-size:13px;font-weight:600;padding:0 7px;color:var(--si-text)}
-        .intake-section .ms-fields{gap:12px}
-        .intake-checks{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
-        .intake-checks label{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--si-text-2)}
-        .intake-checks input{accent-color:var(--si-primary)}
-        .intake-section input,.intake-section select,.intake-section textarea{border-radius:8px!important}
-        @media(max-width:640px){.case-actions .si-btn{flex:1 1 auto}.intake-checks{grid-template-columns:1fr 1fr}}
-        @media print{body{background:#fff!important;color:#111!important}.si-topbar,.case-no-print,#case-modal-layer,.case-demo{display:none!important}.case-shell{width:100%;padding:0}.case-card{color:#111!important;background:#fff!important;border-color:#ddd!important;box-shadow:none!important}.text-white,.text-si-text,.text-si-accent{color:#111!important}.text-si-muted{color:#555!important}}
-    </style>
-<script src="case-context.js?v=20260908" defer></script></head>
-<body class="ms-app bg-si-bg text-white min-h-screen font-sans" data-page="personal-case">
-<header class="si-topbar case-no-print"><a class="si-brand" href="index.html" aria-label="脊见智诊 SpineInsight 首页"><img class="logo-light" src="brand/lockup-light.png" alt="脊见智诊 SpineInsight" width="118" height="28"><img class="logo-dark" src="brand/lockup-dark.png" alt="脊见智诊 SpineInsight" width="118" height="28"></a><nav class="si-topnav" aria-label="个人中心"><a href="health-home.html" data-demo-link>概览</a><a href="personal-workspace.html" data-demo-link>影像评估</a><a href="gait-workspace.html">步态评估</a><a href="personal-case.html" data-demo-link aria-current="page">健康档案</a><a href="health-agent.html" data-demo-link>健康助手</a></nav><div class="si-topbar-end"><div data-theme-switch></div></div></header>
-    <aside id="case-demo-banner" data-demo-banner class="si-notice case-demo hidden"><span><strong>演示档案 · 只读</strong>　问卷、指标、趋势和任务状态为模拟记录；图像为本地授权展示材料，不会上传、导出或覆盖你的真实病例。</span><a href="personal-case.html?mode=real">退出演示</a></aside>
-
-    <main class="case-shell">
+    <link rel="stylesheet" href="personal-case.css">
+    <link rel="stylesheet" href="foundation.css">
+    <link rel="stylesheet" href="followup-ui.css">
+    <script defer src="followup-records.js"></script>
+    <style>#spine-agent-workbench{display:block}</style>
+    <script src="case-context.js?v=20260908" defer></script>
+</head>
+<body class="framed" data-page="case">
+<div id="chrome"></div>
+<main class="case-shell" id="content" tabindex="-1">
+    <div class="canvas casepage">
+        <header class="page-header">
+            <div><h1>健康档案</h1><p id="recCount" role="status">正在读取记录</p></div>
+            <div class="head-actions">
+                <a class="btn tiny" href="#case-info" data-act="scope" title="个人资料与随访" aria-label="个人资料与随访"><i data-followup-icon="person"></i></a>
+                <button class="btn archive-export" id="case-export" type="button" disabled aria-label="导出列表" title="导出当前筛选结果">
+                    <i data-followup-icon="export"></i><span>导出列表</span>
+                </button>
+                <button type="button" class="avatar mobile-control" data-shell-menu aria-label="页面与设置"><i data-followup-icon="person"></i></button>
+            </div>
+        </header>
+        <section class="case-card p-4 mt-5" id="ledger-context" hidden>
+            <div class="ms-row between">
+                <p id="ledger-scope" role="status" class="text-sm text-si-text-2"></p>
+                <a id="ledger-switch" class="case-no-print si-btn si-btn-secondary"></a>
+            </div>
+        </section>
+        <div class="case-toolbar case-no-print">
+            <label class="searchbox"><i data-followup-icon="search" data-size="18"></i>
+                <input type="search" id="searchbox" maxlength="70" autocomplete="off" aria-label="搜索档案" placeholder="搜索日期、指标或数值">
+            </label>
+            <div class="seg filterrow" role="group" id="case-filter-tabs" aria-label="筛选记录类型">
+                <button class="btn" data-filter="all" aria-pressed="true">全部</button>
+                <button class="btn" data-filter="checkin" aria-pressed="false">打卡</button>
+                <button class="btn" data-filter="dr" aria-pressed="false">影像</button>
+                <button class="btn" data-filter="clinical" aria-pressed="false">临床</button>
+                <button class="btn" data-filter="surface,rgb" aria-pressed="false">体表</button>
+                <button class="btn" data-filter="video" aria-pressed="false">步态</button>
+            </div>
+        </div>
+        <div id="caseList" class="case-no-print">
+            <div id="case-entry-empty" class="empty" hidden>
+                <h2>没有匹配的记录</h2><p>可以按日期、项目或数值查找。</p>
+                <button id="case-reset" class="btn secondary">重置筛选</button>
+            </div>
+            <section class="case-index" id="case-entry-list" aria-label="匹配记录"></section>
+            <section class="surface case-detail" id="recordDetail" tabindex="-1" aria-label="所选记录" hidden></section>
+        </div>
+        <section id="case-print-records" aria-label="档案记录"></section>
+        <aside id="case-demo-banner" data-demo-banner class="confidential case-no-print" hidden>
+            <a class="btn plain" href="personal-case.html?mode=real" title="退出演示，查看真实病例"><i data-followup-icon="lock"></i>演示档案 · 仅供预览</a>
+        </aside>
+        <div id="case-info" tabindex="-1">
         <section class="case-card rounded-2xl p-6 md:p-9 overflow-hidden relative">
             <div class="relative flex flex-col lg:flex-row lg:items-end lg:justify-between gap-7">
                 <div class="flex items-center gap-5">
                     <div id="case-avatar" class="w-16 h-16 rounded-2xl grid place-items-center text-2xl font-semibold text-si-on-primary" style="background:var(--si-brand-gradient)">我</div>
-                    <div><div class="text-[12px] font-semibold text-si-accent">健康档案</div><h1 id="case-title" class="mt-2 text-3xl md:text-4xl tracking-tight font-semibold">我的健康档案</h1><p id="case-profile-meta" class="mt-2 text-sm text-si-muted">影像、复查、状态打卡与可比较趋势集中留存于此。</p></div>
+                    <div><div class="text-[12px] font-semibold text-si-accent">个人资料</div><h2 id="case-title" class="mt-2 text-3xl md:text-4xl tracking-tight font-semibold">我的健康档案</h2><p id="case-profile-meta" class="mt-2 text-sm text-si-muted">影像、复查、状态打卡与可比较趋势集中留存于此。</p></div>
                 </div>
-                <div class="case-no-print case-actions"><button id="btn-case-new-clinical" class="si-btn si-btn-primary"><i class="fa-solid fa-stethoscope"></i>录入复查</button><button id="btn-case-new-checkin" class="si-btn si-btn-secondary"><i class="fa-solid fa-heart-pulse"></i>状态打卡</button><button id="btn-case-edit-profile" class="si-btn si-btn-secondary"><i class="fa-solid fa-user-pen"></i>编辑资料</button><a href="health-agent.html" class="si-btn si-btn-secondary"><i class="fa-solid fa-comment-medical"></i>健康助手</a><button id="btn-case-print" class="si-btn si-btn-secondary"><i class="fa-solid fa-file-pdf"></i>导出报告</button></div>
+                <div class="case-no-print case-actions"><button id="btn-case-new-clinical" class="si-btn si-btn-primary"><i class="fa-solid fa-stethoscope"></i>录入复查</button><button id="btn-case-new-checkin" class="si-btn si-btn-secondary"><i class="fa-solid fa-heart-pulse"></i>状态打卡</button><button id="btn-case-edit-profile" class="si-btn si-btn-secondary"><i class="fa-solid fa-user-pen"></i>编辑资料</button><a href="health-agent.html" class="si-btn si-btn-secondary"><i class="fa-solid fa-comment-medical"></i>健康助手</a><button id="btn-case-print" class="si-btn si-btn-secondary"><i class="fa-solid fa-file-pdf"></i>打印报告</button></div>
             </div>
         </section>
-
         <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mt-5">
             <article class="case-card rounded-2xl p-5"><span class="text-[10px] text-si-muted">随访记录</span><strong id="case-total-entries" class="block mt-3 text-3xl font-semibold">0</strong><p class="mt-2 text-[11px] text-si-muted">影像、视频、复查与状态打卡</p></article>
             <article class="case-card rounded-2xl p-5"><span class="text-[10px] text-si-muted">最近记录</span><strong id="case-latest-date" class="block mt-3 text-xl font-semibold">--</strong><p id="case-latest-title" class="mt-2 text-[11px] text-si-muted">尚未建立记录</p></article>
@@ -73,7 +88,7 @@
             <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-5"><article class="rounded-2xl border border-white/10 bg-black/25 p-4"><span class="text-[10px] text-si-muted">填写确认</span><strong id="case-questionnaire-adult-status" class="block mt-2 text-sm text-si-text">--</strong></article><article class="rounded-2xl border border-white/10 bg-black/25 p-4"><span class="text-[10px] text-si-muted">当时疼痛</span><strong id="case-questionnaire-pain-status" class="block mt-2 text-sm text-si-text">--</strong></article><article class="rounded-2xl border border-white/10 bg-black/25 p-4"><span class="text-[10px] text-si-muted">活动受限</span><strong id="case-questionnaire-activity-status" class="block mt-2 text-sm text-si-text">--</strong></article><article class="rounded-2xl border border-white/10 bg-black/25 p-4"><span class="text-[10px] text-si-muted">高优先级信号</span><strong id="case-questionnaire-redflag-status" class="block mt-2 text-sm text-si-text">--</strong></article></div>
         </section>
 
-        <details id="spine-agent-workbench" class="case-card rounded-2xl p-6 md:p-7 mt-5 overflow-hidden relative"><summary class="ms-row between" style="cursor:pointer;list-style:none"><span><strong>病例 Agent 与任务记录</strong><span class="ms-note" style="display:block;margin-top:4px">按需展开已有对话，或进入专注的 Agent 工作区。</span></span><a href="health-agent.html" data-demo-link class="ms-button">打开 Agent ↗</a></summary><div style="margin-top:24px">
+        <details id="spine-agent-workbench" class="case-card rounded-2xl p-6 md:p-7 mt-5 overflow-hidden relative"><summary class="ms-row between" style="cursor:pointer;list-style:none"><span><strong>档案助手与任务记录</strong><span class="ms-note" style="display:block;margin-top:4px">查看已有对话和待确认操作。</span></span><a href="health-agent.html" data-demo-link class="ms-button">打开档案助手 ↗</a></summary><div style="margin-top:24px">
             <div class="relative flex flex-col xl:flex-row xl:items-start xl:justify-between gap-6"><div><div class="text-[12px] font-semibold text-si-accent">受控健康助手</div><h2 class="mt-2 text-2xl font-semibold tracking-tight">脊柱健康 Agent</h2><p class="mt-2 max-w-2xl text-sm leading-relaxed text-si-muted">问卷分流、检测资料、知识证据与后续任务会写入同一病例。Agent 只显示依据和可确认动作，不输出隐藏推理。</p></div><div class="case-no-print flex flex-wrap gap-2"><button id="btn-agent-questionnaire" class="px-4 py-2.5 rounded-xl bg-si-primary hover:bg-si-primary-hover text-sm font-medium transition-all text-si-on-primary"><i class="fa-solid fa-clipboard-check mr-2"></i>完成健康问卷</button><button id="btn-agent-toggle-consent" class="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-sm transition-all"><i class="fa-solid fa-shield-heart mr-2"></i><span id="agent-consent-button-label">设置 AI 同意</span></button></div></div>
             <div class="relative grid md:grid-cols-3 gap-3 mt-6"><article class="rounded-2xl border border-white/10 bg-black/25 p-4"><span class="text-[10px] text-si-muted">分流状态</span><strong id="agent-triage-status" class="block mt-2 text-lg text-si-text">待完成问卷</strong><p id="agent-triage-note" class="mt-2 text-[11px] leading-relaxed text-si-muted">完成问卷后才会开启相应的自动化范围。</p></article><article class="rounded-2xl border border-white/10 bg-black/25 p-4"><span class="text-[10px] text-si-muted">资料边界</span><strong id="agent-consent-status" class="block mt-2 text-lg text-si-text">仅本地</strong><p class="mt-2 text-[11px] leading-relaxed text-si-muted">原始影像、视频、照片与 DICOM 不会发送给外部模型。</p></article><article class="rounded-2xl border border-white/10 bg-black/25 p-4"><span class="text-[10px] text-si-muted">待复核</span><strong id="agent-review-count" class="block mt-2 text-lg text-si-text">0 项</strong><p id="agent-kb-status" class="mt-2 text-[11px] leading-relaxed text-si-muted">知识库正在等待临床审核签署。</p></article></div>
             <div class="relative grid xl:grid-cols-[1.2fr_.8fr] gap-5 mt-6"><div class="rounded-2xl border border-white/10 bg-black/25 overflow-hidden"><div class="flex items-center justify-between px-4 py-3 border-b border-white/10"><div><strong class="text-sm font-medium">病例对话</strong><p class="mt-1 text-[11px] text-si-muted">可询问资料下一步、视频、三维档案、专业影像或人工复核。</p></div><span class="rounded-full border border-si-accent/30 bg-si-accent/10 px-2.5 py-1 text-[10px] text-si-text">受控工具</span></div><div id="agent-chat-log" class="min-h-36 max-h-72 overflow-y-auto p-4 grid gap-3"><p class="text-sm leading-relaxed text-si-muted">Agent 正在读取当前病例工作台…</p></div><form id="agent-chat-form" class="flex gap-2 border-t border-white/10 p-3"><label class="sr-only" for="agent-chat-input">向脊柱健康 Agent 提问</label><input id="agent-chat-input" maxlength="1600" class="min-w-0 flex-1 rounded-xl bg-white/[.045] border border-white/10 px-3 py-2.5 text-sm outline-none focus:border-si-accent" placeholder="例如：我想用视频评估动作质量"><button class="shrink-0 rounded-xl bg-si-primary hover:bg-si-primary-hover px-4 text-sm transition-all text-si-on-primary" type="submit">发送</button></form></div><div class="rounded-2xl border border-white/10 bg-black/25 p-4"><div class="flex items-center justify-between gap-3"><div><strong class="text-sm font-medium">待确认动作</strong><p class="mt-1 text-[11px] text-si-muted">运行、保存、共享等写操作均需单次确认。</p></div><i class="fa-solid fa-list-check text-si-accent"></i></div><div id="agent-action-list" class="mt-4 grid gap-3"><p class="text-sm text-si-muted">暂无待确认动作。</p></div><div class="mt-5 pt-4 border-t border-white/10"><strong class="text-[11px] text-si-muted">复现状态</strong><div id="agent-third-party-status" class="mt-2 text-[11px] leading-relaxed text-si-muted">正在读取受控适配器状态…</div></div></div></div>
@@ -84,17 +99,12 @@
             <div id="case-trend-empty" class="mt-7 h-64 rounded-2xl border border-dashed border-white/10 bg-black/25 grid place-items-center text-center p-6"><div><i class="fa-solid fa-chart-line text-2xl text-si-primary"></i><p class="mt-3 text-sm text-si-muted">至少保存两条同类记录后，才能形成趋势曲线。</p></div></div>
             <div id="case-trend-chart" class="hidden mt-7"><div class="flex items-end justify-between"><div><strong id="case-trend-label" class="text-sm font-medium">DR · LL</strong><p id="case-trend-delta" class="mt-1 text-[11px] text-si-muted">--</p></div><strong id="case-trend-latest" class="text-xl font-semibold">--</strong></div><svg id="case-trend-svg" class="w-full h-56 mt-4 overflow-visible" viewBox="0 0 700 220" role="img" aria-label="指标趋势图"><defs><linearGradient id="trend-gradient" x1="0" x2="1"><stop stop-color="#5E6AD2"/><stop offset="1" stop-color="#A393FF"/></linearGradient></defs><g id="case-trend-grid"></g><polyline id="case-trend-line" class="trend-line" points=""></polyline><g id="case-trend-points"></g><g id="case-trend-labels"></g></svg></div>
         </section>
-
-        <section class="case-card rounded-2xl p-6 md:p-7 mt-5">
-            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4"><div><div class="text-[12px] font-semibold text-si-accent">时间轴</div><h2 class="mt-2 text-2xl font-semibold tracking-tight">病例时间轴</h2></div><div id="case-filter-tabs" class="case-no-print flex flex-wrap gap-2"><button data-filter="all" class="case-tab px-3 py-2 rounded-lg border text-xs transition-all" aria-selected="true">全部</button><button data-filter="rgb,dr,surface" class="case-tab px-3 py-2 rounded-lg border text-xs transition-all" aria-selected="false">影像 / 三维</button><button data-filter="video" class="case-tab px-3 py-2 rounded-lg border text-xs transition-all" aria-selected="false">视频</button><button data-filter="clinical" class="case-tab px-3 py-2 rounded-lg border text-xs transition-all" aria-selected="false">临床</button><button data-filter="checkin" class="case-tab px-3 py-2 rounded-lg border text-xs transition-all" aria-selected="false">状态</button></div></div>
-            <div id="case-entry-empty" class="hidden mt-7 rounded-2xl border border-dashed border-white/10 bg-black/25 p-10 text-center"><i class="fa-solid fa-folder-open text-2xl text-si-primary"></i><p class="mt-3 text-sm text-si-muted">暂无记录。完成个人检测、录入复查或添加一次状态打卡后，会自动出现在这里。</p></div>
-            <div id="case-entry-list" class="mt-7 grid gap-4"></div>
-        </section>
+        </div>
         <p class="mt-6 text-center text-[11px] leading-relaxed text-si-muted">病例档案用于个人长期随访和医患沟通辅助。AI 结果、视频筛查与个人打卡均不构成临床诊断。</p>
-    </main>
-
+    </div>
+</main>
     <div id="case-modal-layer" class="case-modal hidden fixed inset-0 z-50 items-center justify-center p-4">
-        <section class="case-modal-card case-card rounded-3xl p-6 md:p-7"><div class="flex items-start justify-between gap-4"><div><div id="case-modal-eyebrow" class="text-[12px] font-semibold text-si-accent">病例</div><h2 id="case-modal-title" class="mt-2 text-2xl font-semibold"></h2></div><button id="btn-case-modal-close" class="w-9 h-9 rounded-full border border-white/10 bg-white/5 hover:bg-white/10 text-si-text-2 hover:text-white transition-all"><i class="fa-solid fa-xmark"></i></button></div>
+        <section role="dialog" aria-modal="true" aria-labelledby="case-modal-title" class="case-modal-card case-card rounded-3xl p-6 md:p-7"><div class="flex items-start justify-between gap-4"><div><div id="case-modal-eyebrow" class="text-[12px] font-semibold text-si-accent">病例</div><h2 id="case-modal-title" class="mt-2 text-2xl font-semibold"></h2></div><button id="btn-case-modal-close" aria-label="关闭表单" class="w-9 h-9 rounded-full border border-white/10 bg-white/5 hover:bg-white/10 text-si-text-2 hover:text-white transition-all"><i class="fa-solid fa-xmark"></i></button></div>
             <form id="case-profile-form" class="hidden mt-6 grid gap-4"><div class="grid sm:grid-cols-2 gap-4"><label class="grid gap-2 text-sm">姓名或昵称<input id="case-profile-name" maxlength="48" class="rounded-xl bg-black/45 border border-white/10 px-3 py-2.5 outline-none focus:border-si-accent"></label><label class="grid gap-2 text-sm">出生日期<input id="case-profile-birth-date" type="date" class="rounded-xl bg-black/45 border border-white/10 px-3 py-2.5 outline-none focus:border-si-accent"></label><label class="grid gap-2 text-sm">性别<select id="case-profile-sex" class="rounded-xl bg-black/45 border border-white/10 px-3 py-2.5 outline-none focus:border-si-accent"><option value="undisclosed">不填写</option><option value="female">女</option><option value="male">男</option><option value="other">其他</option></select></label><label class="grid gap-2 text-sm">身高（cm）<input id="case-profile-height" type="number" min="50" max="250" step="0.1" class="rounded-xl bg-black/45 border border-white/10 px-3 py-2.5 outline-none focus:border-si-accent"></label><label class="grid gap-2 text-sm">体重（kg）<input id="case-profile-weight" type="number" min="10" max="400" step="0.1" class="rounded-xl bg-black/45 border border-white/10 px-3 py-2.5 outline-none focus:border-si-accent"></label></div><label class="grid gap-2 text-sm">既往病史 / 目前治疗备注<textarea id="case-profile-note" maxlength="2000" rows="4" class="rounded-xl bg-black/45 border border-white/10 px-3 py-2.5 outline-none focus:border-si-accent resize-y"></textarea></label><button class="mt-2 py-3 rounded-xl bg-si-primary hover:bg-si-primary-hover font-medium transition-all text-si-on-primary">保存个人资料</button></form>
             <form id="case-clinical-form" class="hidden mt-6 grid gap-4"><div class="grid sm:grid-cols-2 gap-4"><label class="grid gap-2 text-sm">复查日期<input id="case-clinical-date" type="date" class="rounded-xl bg-black/45 border border-white/10 px-3 py-2.5 outline-none focus:border-si-accent"></label><label class="grid gap-2 text-sm">Cobb 角（°）<input id="case-clinical-cobb" type="number" min="0" max="180" step="0.1" class="rounded-xl bg-black/45 border border-white/10 px-3 py-2.5 outline-none focus:border-si-accent"></label><label class="grid gap-2 text-sm">躯干旋转角 ATR（°）<input id="case-clinical-atr" type="number" min="0" max="45" step="0.1" class="rounded-xl bg-black/45 border border-white/10 px-3 py-2.5 outline-none focus:border-si-accent"></label><label class="grid gap-2 text-sm">曲线位置<input id="case-clinical-location" maxlength="80" placeholder="如：胸段 / 胸腰段" class="rounded-xl bg-black/45 border border-white/10 px-3 py-2.5 outline-none focus:border-si-accent"></label></div><label class="grid gap-2 text-sm">医生结论<input id="case-clinical-diagnosis" maxlength="240" class="rounded-xl bg-black/45 border border-white/10 px-3 py-2.5 outline-none focus:border-si-accent"></label><label class="grid gap-2 text-sm">处理或复查建议<textarea id="case-clinical-treatment" maxlength="1200" rows="3" class="rounded-xl bg-black/45 border border-white/10 px-3 py-2.5 outline-none focus:border-si-accent resize-y"></textarea></label><button class="mt-2 py-3 rounded-xl bg-si-primary hover:bg-si-primary-hover font-medium transition-all text-si-on-primary">保存复查记录</button></form>
             <form id="case-checkin-form" class="hidden mt-6 grid gap-4"><div class="grid sm:grid-cols-2 gap-4"><label class="grid gap-2 text-sm">记录日期<input id="case-checkin-date" type="date" class="rounded-xl bg-black/45 border border-white/10 px-3 py-2.5 outline-none focus:border-si-accent"></label><label class="grid gap-2 text-sm">疼痛评分（0–10）<input id="case-checkin-pain" type="number" min="0" max="10" step="1" class="rounded-xl bg-black/45 border border-white/10 px-3 py-2.5 outline-none focus:border-si-accent"></label><label class="grid gap-2 text-sm">活动受限（0–10）<input id="case-checkin-activity" type="number" min="0" max="10" step="1" class="rounded-xl bg-black/45 border border-white/10 px-3 py-2.5 outline-none focus:border-si-accent"></label><label class="grid gap-2 text-sm">运动时长（分钟）<input id="case-checkin-exercise" type="number" min="0" max="1440" step="5" class="rounded-xl bg-black/45 border border-white/10 px-3 py-2.5 outline-none focus:border-si-accent"></label></div><label class="grid gap-2 text-sm">补充备注<textarea id="case-checkin-note" maxlength="800" rows="4" class="rounded-xl bg-black/45 border border-white/10 px-3 py-2.5 outline-none focus:border-si-accent resize-y"></textarea></label><button class="mt-2 py-3 rounded-xl bg-si-primary hover:bg-si-primary-hover font-medium transition-all text-si-on-primary">保存状态打卡</button></form>
@@ -102,6 +112,6 @@
         </section>
     </div>
 
-<script src="auth.js?v=20260830-demo2"></script><script src="spine-demo.js?v=20260830-agentmock3"></script><script src="spine-questionnaire.js?v=20260930-intake4"></script><script src="personal-case.js?v=20261101-theme"></script>
+<script src="auth.js?v=20260830-demo2"></script><script src="spine-demo.js?v=20260830-agentmock3"></script><script src="spine-questionnaire.js?v=20260930-intake4"></script><script src="personal-case.js"></script>
 </body>
 </html>

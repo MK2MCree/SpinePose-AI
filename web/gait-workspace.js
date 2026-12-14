@@ -15,17 +15,187 @@
   async function api(path,options={}) {const response=await fetch(path,{credentials:'same-origin',...options});const data=await response.json().catch(()=>({}));if(!response.ok || (data.code && ![200,201,202].includes(data.code)))throw new Error(data.message||data.detail||`请求失败（${response.status}）`);return data;}
   function json(body) {return {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)};}
   function contextLinks() {document.querySelectorAll('[data-context-link]').forEach(link=>{const u=new URL(link.getAttribute('href'),location.href);u.searchParams.set('mode','real');if(state.caseId)u.searchParams.set('case_id',state.caseId);link.href=u.pathname+u.search;});}
-  function useCase(record) {state.currentCase=record;state.caseId=record?.id||record?.case_id||state.caseId;$('gait-case-label').textContent=record?.title||'当前检查';if(state.caseId){const u=new URL(location.href);u.searchParams.set('case_id',state.caseId);history.replaceState({},'',u.pathname+u.search);$('gait-case-report').href=`/api/cases/${encodeURIComponent(state.caseId)}/report.pdf`; $('gait-case-report').removeAttribute('aria-disabled');} contextLinks();}
+  function useCase(record) {state.currentCase=record;state.caseId=record?.id||record?.case_id||state.caseId;$('gait-case-label').textContent=record?.title||'当前检查';if(state.caseId){const u=new URL(location.href);u.searchParams.set('case_id',state.caseId);history.replaceState({},'',u.pathname+u.search+u.hash);window.MindSpineCaseContext?.setCaseId(state.caseId);$('gait-case-report').href=`/api/cases/${encodeURIComponent(state.caseId)}/report.pdf`; $('gait-case-report').removeAttribute('aria-disabled');} contextLinks();}
+  function syncStudio() {
+    const job=state.job;
+    const done=job&&terminal.has(job.status);
+    const pending=state.report&&!$('gait-target-prompt').hidden;
+    const busy=state.starting || state.upload || (job&&!done);
+    const phase=busy?'processing':pending?'selection':done?'result':state.file?'preview':'empty';
+    const steps={
+      empty:[1,'选择步态片段','选一段全身入镜的自然行走视频。支持 MP4、MOV、AVI 和 MKV。'],
+      preview:[1,'确认步态片段','检查画面是否清晰，确认片段和检查归属后开始评估。'],
+      processing:[2,job?'正在评估':'正在准备视频','分析完成后，可对照原视频、跟踪轨迹与剪影。'],
+      selection:[2,'确认被测人物','请对照跟踪叠加中的编号选择本人。逐人分析的结果不能合并归档。'],
+      result:[3,job?.status==='completed'?'核对评估结果':'核对本次任务',
+        isMultiReport()?'各位人物分别列出。请明确选择一位并完成单人分析后再归档。':
+        job?.status==='completed'?'对照视频中的跟踪人物，查看采集质量与模型输出。':'请查看处理说明，调整视频或设置后重新分析。']
+    };
+    const [step,title,copy]=steps[phase];
+    $('gait-studio').dataset.phase=phase;
+    $('gait-step-count').textContent=`第 ${step} 步，共 3 步`;
+    $('gait-step').textContent=title;
+    $('gait-intro').textContent=copy;
+    $('gait-filename-row').hidden=!state.file && !job;
+    $('gait-start').hidden=phase!=='preview';
+    $('gait-dropzone').hidden=Boolean(busy);
+    $('gait-dropzone').className=phase==='empty'?'btn primary full':'btn link full';
+    $('gait-dropzone').textContent=phase==='empty'?'选择视频':'更换视频';
+    $('gait-case-choice').parentElement.hidden=phase!=='preview';
+    $('gait-results').hidden=!done;
+    $('gait-results-link').hidden=!done||pending;
+    $('gait-results-link').textContent=job?.status==='completed'?'查看评估结果':'查看处理详情';
+    $('gait-views').hidden=![videos.overlay,videos.masks].some(v=>v.getAttribute('src'));
+    if(done)$('gait-progress-wrap').hidden=true;
+    const video=state.report?.source?.video;
+    const local=state.file && videos.original.getAttribute('src')===state.objectUrl;
+    const w=video?.width || (local && videos.original.videoWidth);
+    const h=video?.height || (local && videos.original.videoHeight);
+    const duration=Number(videos.original.duration || videos.masks.duration || video?.duration_seconds);
+    $('gait-length-row').hidden=!(Number.isFinite(duration)&&duration>0&&(job||state.file));
+    $('gait-length').textContent=`${number(duration,2)} 秒`;
+    $('gait-size-row').hidden=!(w&&h);
+    $('gait-size').textContent=w&&h?`${w} × ${h}`:'—';
+  }
+
+  function settings(config=false){
+    if (config) $('gait-setup').open=true;
+    if (!$('gait-settings').open) $('gait-settings').showModal();
+  }
+  function bindStudio(){
+    $('gait-more').addEventListener('click',()=>settings());
+    $('gait-open-config').addEventListener('click',()=>settings(true));
+    $('gait-results-link').addEventListener('click',()=>{
+      $('gait-results').focus({preventScroll:true});
+      $('gait-results').scrollIntoView({block:'start'});
+    });
+    document.querySelectorAll('.gait-studio [data-close]').forEach(button=>{
+      button.addEventListener('click',()=>button.closest('dialog').close());
+    });
+    $('gait-placeholder').addEventListener('click',()=>$('gait-file').click());
+    for(const type of ['dragenter','dragover','dragleave','drop']){
+      $('gait-player').addEventListener(type,event=>{
+        event.preventDefault();
+        $('gait-studio').classList.toggle('dragging',type==='dragenter'||type==='dragover');
+        if(type==='drop')pickFile(event.dataTransfer.files[0]);
+      });
+    }
+    const showCapture=()=>{if(location.hash==='#capture'){
+      const native=document.querySelector('.gait-actions .terminal-camera-button');
+      if(native){native.focus();return;}
+      $('capture').open=true;
+      $('capture').scrollIntoView({block:'nearest'});
+    }};
+    window.addEventListener('hashchange',showCapture);
+    window.addEventListener('DOMContentLoaded',()=>{
+      showCapture();
+      if(query.get('terminal_view')==='history')settings();
+    },{once:true});
+    $('gait-verified').addEventListener('change',()=>{
+      $('gait-confirm-save').disabled=!$('gait-verified').checked||$('gait-archive').disabled;
+    });
+    let reviewing=null;
+    $('gait-archive').addEventListener('click',()=>{
+      if(!state.job||isMultiReport()||$('gait-archive').disabled)return;
+      reviewing=state.job;
+      $('gait-verified').checked=false;
+      $('gait-confirm-save').disabled=true;
+      $('gait-archive-target').textContent=[$('gait-case-label').textContent,$('gait-file-name').textContent,$('gait-target-note').textContent].join(' · ');
+      $('gait-confirm').showModal();
+    });
+    $('gait-confirm-save').addEventListener('click',()=>{
+      $('gait-confirm').close();
+      if(reviewing===state.job && $('gait-verified').checked && !$('gait-archive').disabled)review(true);
+    });
+    syncStudio();
+  }
+
+  // Only sample the small, authenticated mask clip. Never seek a local original
+  // or mutate the visible player's time position when decoding thumbnails.
+  let frameSampler=null;
+  function clearFrames(){
+    if(frameSampler){
+      frameSampler.onloadedmetadata=frameSampler.onseeked=frameSampler.onerror=null;
+      frameSampler.removeAttribute('src');
+      frameSampler.load();
+      frameSampler=null;
+    }
+    $('gait-frames').replaceChildren();
+    $('gait-frames').hidden=true;
+  }
+  function sampleMasks(){
+    const src=videos.masks.getAttribute('src');
+    if(!src||state.view!=='masks'||frameSampler||$('gait-frames').children.length)return;
+    const sampler=frameSampler=document.createElement('video');
+    sampler.muted=true;
+    sampler.playsInline=true;
+    const frames=[];
+    const stop=()=>{
+      sampler.onseeked=sampler.onloadedmetadata=sampler.onerror=null;
+      sampler.removeAttribute('src');
+      sampler.load();
+      if(sampler===frameSampler)frameSampler=null;
+    };
+    sampler.onerror=stop;
+    sampler.onloadedmetadata=()=>{
+      if(!Number.isFinite(sampler.duration)||sampler.duration<=0)return stop();
+      const count=Math.min(8,Math.max(1,Math.round(state.fps*sampler.duration)));
+      const next=()=>{sampler.currentTime=sampler.duration*(frames.length+.5)/count;};
+      sampler.onseeked=()=>{
+        if(sampler!==frameSampler||videos.masks.getAttribute('src')!==src)return stop();
+        const button=document.createElement('button'),canvas=document.createElement('canvas');
+        canvas.width=canvas.height=88;
+        const ctx=canvas.getContext('2d');
+        if(!ctx)return stop();
+        ctx.drawImage(sampler,0,0,88,88);
+        const time=sampler.currentTime;
+        button.type='button';
+        button.setAttribute('aria-label',`剪影 ${frames.length+1}，第 ${time.toFixed(2)} 秒`);
+        button.append(canvas);
+        button.onclick=()=>{
+          if(state.view!=='masks')return;
+          videos.masks.pause();
+          videos.masks.currentTime=time;
+          syncTime(time,videos.masks,true);
+        };
+        frames.push(button);
+        if(frames.length<count){next();return;}
+        stop();
+        const strip=$('gait-frames');
+        strip.replaceChildren(...frames);
+        strip.hidden=state.view!=='masks';
+        selectFrame(videos.masks.currentTime);
+      };
+      next();
+    };
+    sampler.src=src;
+  }
+  function selectFrame(time){
+    const strip=$('gait-frames');
+    if(strip.hidden||!strip.children.length||!videos.masks.duration)return;
+    const i=Math.min(strip.children.length-1,Math.floor(time/videos.masks.duration*strip.children.length));
+    Array.from(strip.children).forEach((b,k)=>b.setAttribute('aria-pressed',String(i===k)));
+  }
+  function resetPlayback(){
+    clearFrames();
+    state.fps=30;
+    $('gait-media-note').textContent='';
+    $('gait-media-label').hidden=true;
+    $('gait-time').textContent='00:00 / 00:00';
+    $('gait-seek').value=0;
+    ['gait-frame-prev','gait-frame-next','gait-play','gait-seek'].forEach(id=>$(id).disabled=true);
+  }
+
   function addSetupFields() {
-    const config=$('gait-max-seconds').closest('details');
+    const config=$('gait-setup');
     config.querySelector('div').replaceChildren();const wrap=config.querySelector('div');
     const fields=[['gait-start-seconds','开始位置（秒）','number','0'],['gait-end-seconds','结束位置（秒，可留空）','number',''],['gait-analysis-mode','分析范围','select',''],['gait-track-id','被测人物编号','select',''],['gait-device','计算设备','select','']];
     fields.forEach(([id,label,type,value])=>{const l=document.createElement('label');l.className='ms-field';l.append(label);const input=document.createElement(type==='select'?'select':'input');input.id=id;if(type==='select'){const opts=id==='gait-track-id'?[['','自动选择目标']]:id==='gait-analysis-mode'?[['single','分析一位被测者'],['all','逐人分析（多人研究视图）']]:[['auto','自动选择 GPU（不可用则暂停）'],['cuda','仅 GPU / CUDA'],['cpu','CPU（可能需要较长时间）']];opts.forEach(([v,t])=>input.add(new Option(t,v)));}else{input.type=type;input.value=value;input.min='0';input.step='0.1';}l.append(input);wrap.append(l);});
     const cpuLabel=document.createElement('label');cpuLabel.className='ms-note';const cpu=document.createElement('input');cpu.type='checkbox';cpu.id='gait-allow-cpu';cpu.checked=false;cpuLabel.append(cpu,' GPU 不可用时，允许改用 CPU（可能耗时数十分钟）');wrap.append(cpuLabel);
     $('gait-analysis-mode').addEventListener('change',()=>{const all=$('gait-analysis-mode').value==='all';$('gait-track-id').disabled=all;if(all)$('gait-track-id').value='';});
     const note=document.createElement('p');note.className='ms-note';note.textContent='画面编号只是人物跟踪 ID，不是分类标签。多人结果分别展示；选定病例本人后才能归档。可复用的跟踪缓存由服务校验。';wrap.append(note);
-    const caseLabel=document.createElement('label');caseLabel.className='ms-field';caseLabel.style.marginBottom='16px';caseLabel.append('检查归属');const select=document.createElement('select');select.id='gait-case-choice';select.add(new Option('新建本次检查（推荐）','new'));select.add(new Option('使用当前病例','current'));caseLabel.append(select);$('gait-dropzone').before(caseLabel);
-    $('gait-select-target').addEventListener('click',()=>{config.open=true;$('gait-analysis-mode').value='single';$('gait-track-id').disabled=false;$('gait-track-id').focus();message('对照跟踪叠加中的人物编号，选择被测者后重新分析。','normal','gait-media-note');});
+    const caseLabel=document.createElement('label');caseLabel.className='ms-field';caseLabel.append('检查归属');const select=document.createElement('select');select.id='gait-case-choice';select.add(new Option('新建本次检查（推荐）','new'));select.add(new Option('使用当前病例','current'));caseLabel.append(select);$('gait-start').before(caseLabel);
+    $('gait-select-target').addEventListener('click',()=>{settings(true);$('gait-analysis-mode').value='single';$('gait-track-id').disabled=false;$('gait-track-id').focus();message('对照跟踪叠加中的人物编号，选择被测者后重新分析。','normal','gait-media-note');});
     $('gait-analyze-selected').addEventListener('click',()=>{const target=$('gait-target-choice').value;if(target===''){message('请先选择画面中的一位被测者。','error','gait-media-note');return;}selectSubject(target);});
     $('gait-analyze-all').addEventListener('click',()=>{$('gait-analysis-mode').value='all';$('gait-track-id').value='';$('gait-track-id').disabled=true;rerun();});
     $('gait-retry-cpu').addEventListener('click',()=>{$('gait-device').value='cpu';rerun();});
@@ -45,17 +215,68 @@
   function selectSubject(id) {const select=$('gait-track-id');if(![...select.options].some(o=>o.value===String(id)))select.add(new Option(`人物 ${id}`,String(id)));select.value=String(id);$('gait-analysis-mode').value='single';select.disabled=false;return rerun();}
   function setProgress(progress,label) {$('gait-progress-wrap').hidden=false;const p=Math.max(0,Math.min(100,Number(progress)||0));$('gait-progress-bar').style.width=`${p}%`;$('gait-progress-number').textContent=`${Math.round(p)}%`;$('gait-progress-label').textContent=label;}
   function clearDerivedVideos() {['overlay','masks'].forEach(kind=>{const video=videos[kind];video.pause();video.removeAttribute('src');video.load();video.hidden=true;});setView('original');}
-  function pickFile(file) {if(!file)return;if(!/\.(mp4|mov|avi|mkv)$/i.test(file.name)&&!file.type.startsWith('video/')){message('请选择 MP4、MOV、AVI 或 MKV 视频。','error');return;}if(state.upload||state.job&&!terminal.has(state.job.status)){message('请等待当前任务完成，或先取消任务。','error');return;}state.file=file;state.job=null;state.report=null;$('gait-track-id').replaceChildren(new Option('自动选择目标',''));$('gait-start-seconds').value='0';$('gait-end-seconds').value='';clearTimeout(state.poll);if(state.objectUrl)URL.revokeObjectURL(state.objectUrl);state.objectUrl=URL.createObjectURL(file);Object.values(videos).forEach(v=>{v.pause();v.removeAttribute('src');v.load();});videos.original.src=state.objectUrl;$('gait-file-name').textContent=`${file.name} · ${number(file.size/1024/1024)} MB`;$('gait-start').disabled=false;$('gait-placeholder').hidden=true;$('gait-media-label').hidden=false;$('gait-progress-wrap').hidden=true;$('gait-review-notes').value='';$('gait-review-state').textContent='尚未归档';resetResult();setView('original');message('视频已就绪，可创建本次检查。');}
-  function resetResult() {$('gait-state').textContent='等待分析';$('gait-state').className='ms-chip';$('gait-result-label').textContent='等待分析结果';$('gait-result-note').textContent='完成视频分析后，显示三类模型分数。';$('gait-scores').replaceChildren();$('gait-subject-results').replaceChildren();$('gait-target-prompt').hidden=true;$('gait-retry-cpu').hidden=true;$('gait-runtime').textContent='实际计算设备将在任务启动后显示。';$('gait-artifacts').replaceChildren();$('gait-quality-state').textContent='待评估';$('gait-quality-details').textContent='暂无数据';['gait-rerun','gait-save-notes','gait-archive','gait-select-target','gait-analyze-selected','gait-analyze-all'].forEach(id=>$(id).disabled=true);$('gait-report').removeAttribute('href');$('gait-report').setAttribute('aria-disabled','true');document.querySelectorAll('[data-view]').forEach(b=>b.disabled=b.dataset.view!=='original');}
+  function pickFile(file) {if(!file||$('gait-file').disabled)return;if(!/\.(mp4|mov|avi|mkv)$/i.test(file.name)&&!file.type.startsWith('video/')){message('请选择 MP4、MOV、AVI 或 MKV 视频。','error');return;}if(state.starting||state.loadingJob||state.rerunning||state.saving||state.upload||state.job&&!terminal.has(state.job.status)){message('请等待当前任务完成，或先取消任务。','error');return;}state.file=file;state.job=null;state.report=null;const link=new URL(location.href);link.searchParams.delete('job_id');history.replaceState({},'',link.pathname+link.search);$('gait-track-id').replaceChildren(new Option('自动选择目标',''));$('gait-start-seconds').value='0';$('gait-end-seconds').value='';clearTimeout(state.poll);if(state.objectUrl)URL.revokeObjectURL(state.objectUrl);state.objectUrl=URL.createObjectURL(file);Object.values(videos).forEach(v=>{v.pause();v.removeAttribute('src');v.load();});videos.original.src=state.objectUrl;$('gait-file-name').textContent=`${file.name} · ${number(file.size/1024/1024)} MB`;$('gait-start').disabled=false;$('gait-placeholder').hidden=true;$('gait-media-label').hidden=false;$('gait-progress-wrap').hidden=true;$('gait-review-notes').value='';$('gait-review-state').textContent='尚未归档';resetResult();setView('original');message('');syncStudio();}
+  function resetResult() {resetPlayback();message('','normal','gait-review-message');$('gait-quality-note').textContent='';$('gait-quality-summary').replaceChildren();$('gait-state').textContent='等待分析';$('gait-state').className='ms-chip';$('gait-result-label').textContent='等待分析结果';$('gait-result-note').textContent='完成视频分析后，显示三类模型分数。';$('gait-scores').replaceChildren();$('gait-subject-results').replaceChildren();$('gait-target-prompt').hidden=true;$('gait-retry-cpu').hidden=true;$('gait-runtime').textContent='实际计算设备将在任务启动后显示。';$('gait-artifacts').replaceChildren();$('gait-quality-state').textContent='待评估';$('gait-quality-details').textContent='暂无数据';['gait-rerun','gait-save-notes','gait-archive','gait-select-target','gait-analyze-selected','gait-analyze-all'].forEach(id=>$(id).disabled=true);$('gait-report').removeAttribute('href');$('gait-report').setAttribute('aria-disabled','true');document.querySelectorAll('[data-view]').forEach(b=>b.disabled=b.dataset.view!=='original');}
   async function createCase() {if($('gait-case-choice').value==='current'&&state.caseId)return;const title=`步态检查 ${new Date().toLocaleDateString('zh-CN')} ${new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'})}`;const data=await api('/api/cases',json({title,care_scope:'spine_exam'}));const record=data.case||data; if(!record.id&&!record.case_id)throw new Error('未收到新检查编号。');useCase(record);}
   function uploadFile(form) {return new Promise((resolve,reject)=>{const xhr=new XMLHttpRequest();state.upload=xhr;xhr.open('POST','/api/gait/jobs');xhr.responseType='json';xhr.upload.onprogress=e=>{if(e.lengthComputable)setProgress(e.loaded/e.total*100,'正在上传视频');};xhr.onload=()=>{state.upload=null;const data=xhr.response||{};if(xhr.status>=200&&xhr.status<300)resolve(data);else reject(new Error(data.message||data.detail||`上传失败（${xhr.status}）`));};xhr.onerror=()=>{state.upload=null;reject(new Error('上传连接中断，请检查本地服务。'));};xhr.onabort=()=>{state.upload=null;reject(new Error('上传已取消。'));};xhr.send(form);});}
-  async function start() {if(!state.file)return;$('gait-start').disabled=true;try{const config=options();await createCase();const form=new FormData();form.append('file',state.file,state.file.name);form.append('case_id',state.caseId);form.append('options_json',JSON.stringify(config));setProgress(0,'正在上传视频');message('');const data=await uploadFile(form);await useJob(data.job);await historyList();}catch(error){message(error.message,'error');$('gait-progress-wrap').hidden=true;$('gait-start').disabled=false;}}
+  async function start() {
+    if(!state.file||state.starting||state.upload||state.loadingJob)return;
+    const file=state.file;
+    state.starting=true;
+    $('gait-start').disabled=true;
+    syncStudio();
+    try {
+      const config=options();
+      await createCase();
+      const form=new FormData();
+      form.append('file',file,file.name);
+      form.append('case_id',state.caseId);
+      form.append('options_json',JSON.stringify(config));
+      $('gait-cancel').hidden=false;
+      setProgress(0,'正在上传视频');
+      message('');
+      const data=await uploadFile(form);
+      await useJob(data.job);
+      await historyList();
+    } catch(error) {
+      message(error.message,'error');
+      $('gait-progress-wrap').hidden=true;
+      $('gait-start').disabled=false;
+    } finally {
+      state.starting=false;
+      syncStudio();
+    }
+  }
   function statusOf(job) {return job.status||job.state||'queued';}
-  function renderJob(job) {job.status=statusOf(job);state.job=job;const done=terminal.has(job.status);$('gait-state').textContent=stateNames[job.status]||job.status;$('gait-state').className='ms-chip '+(job.status==='completed'?'good':['failed','rejected'].includes(job.status)?'warn':'');setProgress(job.progress,job.message||stageNames[job.stage]||job.stage||stateNames[job.status]);$('gait-cancel').hidden=done;$('gait-start').disabled=!done||!state.file;$('gait-rerun').disabled=!done;$('gait-save-notes').disabled=!done;updateArchiveState();renderRuntime(job.runtime||{});$('gait-review-state').textContent=job.review?.selected?'已采用本次结果':job.review?.archived?'已归档 · 未采用':'尚未归档';$('gait-review-state').className='ms-chip '+(job.review?.archived?'good':'');if(document.activeElement!==$('gait-review-notes'))$('gait-review-notes').value=job.review?.notes||'';if(['failed','rejected'].includes(job.status))message(job.message||'本次评估未完成，请查看素材或调整设置后重试。','error');const target=job.options?.target_track_id;$('gait-target-note').textContent=job.options?.analysis_mode==='all'?'分析范围：逐人分析（人物编号不代表健康分类）':target==null?'目标选择：自动':`被测人物编号：${target}`;$('gait-file-name').textContent=job.filename||job.source_filename||state.file?.name||'已保存视频';}
-  async function useJob(job) {clearTimeout(state.poll);state.job=job;state.report=null;$('gait-start-seconds').value=String(job.options?.start_seconds||0);$('gait-end-seconds').value=job.options?.end_seconds==null?'':String(job.options.end_seconds);$('gait-device').value=job.options?.device||'auto';$('gait-analysis-mode').value=job.options?.analysis_mode||'single';$('gait-allow-cpu').checked=job.options?.allow_cpu_fallback===true;$('gait-track-id').disabled=$('gait-analysis-mode').value==='all';renderJob(job);const id=job.id||job.job_id;const url=new URL(location.href);url.searchParams.set('job_id',id);if(job.case_id){useCase({id:job.case_id,title:job.case_title||'当前步态检查'});url.searchParams.set('case_id',job.case_id);}history.replaceState({},'',url.pathname+url.search);contextLinks();if(terminal.has(statusOf(job))){await loadReport(id);return;}schedulePoll(id);}
+  function renderJob(job) {job.status=statusOf(job);state.job=job;const done=terminal.has(job.status);$('gait-state').textContent=stateNames[job.status]||job.status;$('gait-state').className='ms-chip '+(job.status==='completed'?'good':['failed','rejected'].includes(job.status)?'warn':'');setProgress(job.progress,job.message||stageNames[job.stage]||job.stage||stateNames[job.status]);$('gait-cancel').hidden=done;$('gait-start').disabled=!done||!state.file;$('gait-rerun').disabled=!done;$('gait-save-notes').disabled=!done;updateArchiveState();renderRuntime(job.runtime||{});$('gait-review-state').textContent=job.review?.selected?'已采用本次结果':job.review?.archived?'已归档 · 未采用':'尚未归档';$('gait-review-state').className='ms-chip '+(job.review?.archived?'good':'');if(document.activeElement!==$('gait-review-notes'))$('gait-review-notes').value=job.review?.notes||'';if(['failed','rejected'].includes(job.status))message(job.message||'本次评估未完成，请查看素材或调整设置后重试。','error');const target=job.options?.target_track_id;$('gait-target-note').textContent=job.options?.analysis_mode==='all'?'分析范围：逐人分析（人物编号不代表健康分类）':target==null?'目标选择：自动':`被测人物编号：${target}`;$('gait-file-name').textContent=job.filename||job.source_filename||state.file?.name||'已保存视频';syncStudio();}
+  async function useJob(job) {clearTimeout(state.poll);state.job=job;state.report=null;$('gait-start-seconds').value=String(job.options?.start_seconds||0);$('gait-end-seconds').value=job.options?.end_seconds==null?'':String(job.options.end_seconds);$('gait-device').value=job.options?.device||'auto';$('gait-analysis-mode').value=job.options?.analysis_mode||'single';$('gait-allow-cpu').checked=job.options?.allow_cpu_fallback===true;$('gait-track-id').disabled=$('gait-analysis-mode').value==='all';renderJob(job);const id=job.id||job.job_id;const url=new URL(location.href);url.searchParams.set('job_id',id);if(job.case_id){useCase({id:job.case_id,title:job.case_title||(state.caseId===job.case_id&&state.currentCase?.title)||'当前步态检查'});url.searchParams.set('case_id',job.case_id);}history.replaceState({},'',url.pathname+url.search);contextLinks();if(terminal.has(statusOf(job))){await loadReport(id);return;}schedulePoll(id);}
   function schedulePoll(id) {clearTimeout(state.poll);state.poll=setTimeout(async()=>{try{const data=await api(`/api/gait/jobs/${encodeURIComponent(id)}`);if((state.job?.id||state.job?.job_id)!==id)return;renderJob(data.job);if(terminal.has(statusOf(data.job))){await loadReport(id);await historyList();}else schedulePoll(id);}catch(error){message(`${error.message} 页面将重试连接。`,'error');schedulePoll(id);}},1800);}
-  async function openJob(id) {if(state.loadingJob)return;state.loadingJob=true;try{state.file=null;Object.values(videos).forEach(v=>{v.pause();v.removeAttribute('src');v.load();v.hidden=true;});$('gait-placeholder').hidden=false;resetResult();const data=await api(`/api/gait/jobs/${encodeURIComponent(id)}`);await useJob(data.job);await historyList();}catch(error){message(error.message,'error');}finally{state.loadingJob=false;}}
-  async function loadReport(id) {try{const data=await api(`/api/gait/jobs/${encodeURIComponent(id)}/report`);if((state.job?.id||state.job?.job_id)!==id)return;state.report=data.report||{};renderReport();}catch(error){if(state.job?.status==='completed')message(`结果已完成，报告暂未读取：${error.message}`,'error');}}
+  async function openJob(id, expectedCase = null) {
+    if(state.loadingJob||state.starting||state.rerunning||state.saving||state.upload)return;
+    state.loadingJob=true;
+    try{
+      const data=await api(`/api/gait/jobs/${encodeURIComponent(id)}`);
+      if (expectedCase && data.job?.case_id !== expectedCase) {
+        message('任务与所选病例不一致，请从病例记录重新选择。','error');
+        const url = new URL(location.href);
+        url.searchParams.delete('job_id');
+        history.replaceState({},'',url.pathname+url.search);
+        return;
+      }
+      if(!data.job)throw new Error('未找到这次评估。');
+      if(state.objectUrl)URL.revokeObjectURL(state.objectUrl);
+      state.objectUrl=null;
+      state.file=null;
+      state.report=null;
+      message('');
+      Object.values(videos).forEach(v=>{v.pause();v.removeAttribute('src');v.load();v.hidden=true;});
+      $('gait-placeholder').hidden=false;
+      resetResult();
+      await useJob(data.job);
+      await historyList();
+    }catch(error){message(error.message,'error');}finally{state.loadingJob=false;}
+  }
+  async function loadReport(id) {try{const data=await api(`/api/gait/jobs/${encodeURIComponent(id)}/report`);if((state.job?.id||state.job?.job_id)!==id)return;state.report=data.report||{};renderReport();}catch(error){if((state.job?.id||state.job?.job_id)===id&&state.job?.status==='completed')message(`结果已完成，报告暂未读取：${error.message}`,'error');}}
   function modelClassName(value) {return ({negative:'阴性类',neutral:'中间类',positive:'阳性类'})[String(value).toLowerCase()]||human(value);}
   function predictionLabel(prediction) {let value=prediction?.label_zh??prediction?.label??prediction?.class_name??prediction?.predicted_class??prediction?.prediction;if(value==null&&prediction?.predicted_class_id!=null)value=prediction.class_order?.[prediction.predicted_class_id];if(Number.isInteger(value)&&prediction?.class_order?.[value])value=prediction.class_order[value];return value==null?'分类分数':modelClassName(value);}
   function scoreEntries(prediction) {const scores=prediction?.scores||prediction?.probabilities||prediction?.class_scores||{};const entries=Array.isArray(scores)?scores.map((item,index)=>item&&typeof item==='object'?[item.label_zh||item.label||item.class_name||item.class||`类别 ${index+1}`,item.score??item.probability??item.value]:[prediction?.labels?.[index]||prediction?.class_order?.[index]||`类别 ${index+1}`,item]):Object.entries(scores);return entries.map(([label,value])=>[modelClassName(label),value]);}
@@ -84,7 +305,7 @@
       quality.textContent=`有效轮廓：${human(subject.quality?.valid_frames)} 帧 · 质量：${subject.quality?.passed===true?'通过':subject.quality?.passed===false?'需复核':'待评估'}`;card.append(quality);
       const issues=Array.isArray(subject.quality?.issues)?subject.quality.issues:[];
       issues.forEach(issue=>{const p=document.createElement('p');p.className='ms-note';p.textContent=issue.message||'请复核该人物的采集条件。';card.append(p);});
-      if(Number.isInteger(Number(subject.track_id))&&subject.track_id!=null){const button=document.createElement('button');button.type='button';button.className='ms-button';button.textContent=`选择人物 ${subject.track_id}，单独分析后归档`;button.addEventListener('click',()=>selectSubject(subject.track_id));card.append(button);}
+      if(Number.isInteger(Number(subject.track_id))&&subject.track_id!=null){const button=document.createElement('button');button.type='button';button.className='btn secondary';button.textContent=`选择人物 ${subject.track_id}，单独分析后归档`;button.addEventListener('click',()=>selectSubject(subject.track_id));card.append(button);}
       list.append(card);
     });
   }
@@ -143,18 +364,152 @@
     $('gait-target-prompt').hidden=!pending;
     if(pending){$('gait-result-label').textContent='请选择被测者，或逐人分析';$('gait-result-note').textContent='已检测到多个人物，尚未执行分类。请选择跟踪叠加中对应的人物编号；符合条件的缓存会复用，无需重复上传。';$('gait-state').textContent='等待选择人物';message('检测到多个候选人物。请选择一位，或点击“分别分析所有人物”。');}
   }
-  function renderArtifacts(report) {const urls=report.file_urls||{};const list=$('gait-artifacts');list.replaceChildren();let videoSources={};Object.entries(urls).forEach(([name,value])=>{const url=safeUrl(typeof value==='string'?value:value?.url);if(!url)return;const link=document.createElement('a');link.className='gait-artifact';link.href=url;link.target='_blank';link.rel='noopener';link.textContent=name;const caption=document.createElement('span');caption.textContent='打开成果 ↗';link.append(caption);list.append(link);if(/\.(mp4|webm|mov)(?:\?|$)/i.test(name)||/\.(mp4|webm|mov)(?:\?|$)/i.test(url)){if(/input_preview|original|source|input/i.test(name))videoSources.original=url;else if(/mask|silhouette/i.test(name))videoSources.masks=url;else if(/overlay|tracking|track/i.test(name))videoSources.overlay=url;}});Object.entries(videoSources).forEach(([kind,url])=>{if(videos[kind].src!==url){videos[kind].src=url;videos[kind].load();}});document.querySelectorAll('[data-view]').forEach(button=>button.disabled=!videos[button.dataset.view].getAttribute('src'));if(!list.children.length){const p=document.createElement('p');p.className='ms-note';p.textContent='本次评估没有可下载的中间成果。';list.append(p);}if(videos.original.getAttribute('src')||Object.values(videoSources).length){$('gait-placeholder').hidden=true;$('gait-media-label').hidden=false;if(!videos[state.view].getAttribute('src'))state.view=Object.keys(videoSources)[0]||'original';setView(state.view);}const reportEntry=Object.entries(urls).find(([name])=>/\.pdf$/i.test(name)||/report\.html$/i.test(name));if(reportEntry){$('gait-report').textContent=/\.pdf$/i.test(reportEntry[0])?'下载本次步态报告 ↓':'打开本次步态报告 ↗';$('gait-report').href=safeUrl(reportEntry[1]);$('gait-report').target='_blank';$('gait-report').removeAttribute('aria-disabled');}else{$('gait-report').removeAttribute('href');$('gait-report').setAttribute('aria-disabled','true');}const fps=Number(report.preview?.fps||report.source?.video?.fps||report.video?.fps||report.metadata?.fps);if(Number.isFinite(fps)&&fps>0)state.fps=fps;}
-  function renderReport() {if(!state.report)return;renderScores(state.report);renderSubjects(state.report);qualitySummary(state.report);renderTracks(state.report.tracking);renderArtifacts(state.report);renderRuntime({...state.report.runtime||state.report.performance||state.job?.runtime||{},tracking_cache_reused:state.report.tracking?.cache_reused||state.report.runtime?.tracking_cache_reused,elapsed_seconds:state.report.elapsed_seconds});updateArchiveState();$('gait-model-version').textContent=`ScoNet · ${state.report.report_view_version||'2.0.1'}`;}
-  async function historyList() {try{const data=await api('/api/gait/jobs');const list=$('gait-history');list.replaceChildren();const jobs=data.jobs||[];jobs.slice(0,15).forEach(job=>{const id=job.id||job.job_id;const button=document.createElement('button');button.className='gait-history-item';button.setAttribute('aria-current',String(id===(state.job?.id||state.job?.job_id)));const title=document.createElement('strong');title.textContent=job.filename||job.title||id;const meta=document.createElement('span');const date=document.createElement('time');const d=new Date(typeof job.created_at==='number'?job.created_at*1000:job.created_at);date.textContent=Number.isNaN(d.getTime())?'':d.toLocaleDateString('zh-CN');const status=document.createElement('b');status.style.fontWeight='400';status.textContent=stateNames[statusOf(job)]||statusOf(job);meta.append(date,status);button.append(title,meta);button.addEventListener('click',()=>openJob(id));list.append(button);});if(!jobs.length)list.textContent='还没有步态评估。导入首段视频开始。';}catch(error){$('gait-history').textContent=error.message;}}
+  function renderArtifacts(report) {const urls=report.file_urls||{};const list=$('gait-artifacts');list.replaceChildren();let videoSources={};Object.entries(urls).forEach(([name,value])=>{const url=safeUrl(typeof value==='string'?value:value?.url);if(!url)return;const link=document.createElement('a');link.className='gait-artifact';link.href=url;link.target='_blank';link.rel='noopener';link.textContent=name;const caption=document.createElement('span');caption.textContent='打开成果 ↗';link.append(caption);list.append(link);if(/\.(mp4|webm|mov)(?:\?|$)/i.test(name)||/\.(mp4|webm|mov)(?:\?|$)/i.test(url)){if(/input_preview|original|source|input/i.test(name))videoSources.original=url;else if(/mask|silhouette/i.test(name))videoSources.masks=url;else if(/overlay|tracking|track/i.test(name))videoSources.overlay=url;}});Object.entries(videoSources).forEach(([kind,url])=>{if(videos[kind].src!==url){videos[kind].src=url;videos[kind].load();}});document.querySelectorAll('[data-view]').forEach(button=>button.disabled=!videos[button.dataset.view].getAttribute('src'));if(!list.children.length){const p=document.createElement('p');p.className='ms-note';p.textContent='本次评估没有可下载的中间成果。';list.append(p);}if(videos.original.getAttribute('src')||Object.values(videoSources).length){$('gait-placeholder').hidden=true;$('gait-media-label').hidden=false;if(!videos[state.view].getAttribute('src'))state.view=Object.keys(videoSources)[0]||'original';setView(report.requires_target_selection&&videoSources.overlay?'overlay':videoSources.masks?'masks':state.view);}const reportEntry=Object.entries(urls).find(([name])=>/\.pdf$/i.test(name)||/report\.html$/i.test(name));if(reportEntry){$('gait-report').textContent=/\.pdf$/i.test(reportEntry[0])?'下载本次步态报告 ↓':'打开本次步态报告 ↗';$('gait-report').href=safeUrl(reportEntry[1]);$('gait-report').target='_blank';$('gait-report').removeAttribute('aria-disabled');}else{$('gait-report').removeAttribute('href');$('gait-report').setAttribute('aria-disabled','true');}const fps=Number(report.preview?.fps||report.source?.video?.fps||report.video?.fps||report.metadata?.fps);if(Number.isFinite(fps)&&fps>0)state.fps=fps;}
+  function renderReport() {if(!state.report)return;renderScores(state.report);renderSubjects(state.report);qualitySummary(state.report);renderTracks(state.report.tracking);renderArtifacts(state.report);renderRuntime({...state.report.runtime||state.report.performance||state.job?.runtime||{},tracking_cache_reused:state.report.tracking?.cache_reused||state.report.runtime?.tracking_cache_reused,elapsed_seconds:state.report.elapsed_seconds});updateArchiveState();$('gait-model-version').textContent=`ScoNet · ${state.report.report_view_version||'2.0.1'}`;syncStudio();}
+  async function historyList() {try{const data=await api('/api/gait/jobs');const list=$('gait-history');list.replaceChildren();const jobs=data.jobs||[];jobs.slice(0,15).forEach(job=>{const id=job.id||job.job_id;const button=document.createElement('button');button.className='gait-history-item';button.setAttribute('aria-current',String(id===(state.job?.id||state.job?.job_id)));const title=document.createElement('strong');title.textContent=job.filename||job.title||id;const meta=document.createElement('span');const date=document.createElement('time');const d=new Date(typeof job.created_at==='number'?job.created_at*1000:job.created_at);date.textContent=Number.isNaN(d.getTime())?'':d.toLocaleDateString('zh-CN');const status=document.createElement('b');status.style.fontWeight='400';status.textContent=stateNames[statusOf(job)]||statusOf(job);meta.append(date,status);button.append(title,meta);button.addEventListener('click',()=>{$('gait-settings').close();openJob(id)});list.append(button);});if(!jobs.length)list.textContent='还没有步态评估。导入首段视频开始。';}catch(error){$('gait-history').textContent=error.message;}}
   async function cancel() {if(state.upload){state.upload.abort();return;}const id=state.job?.id||state.job?.job_id;if(!id)return;try{await api(`/api/gait/jobs/${encodeURIComponent(id)}`,{method:'DELETE'});const data=await api(`/api/gait/jobs/${encodeURIComponent(id)}`);await useJob(data.job);await historyList();message('任务已取消。');}catch(error){message(error.message,'error');}}
-  async function rerun() {const id=state.job?.id||state.job?.job_id;if(!id||state.rerunning||!terminal.has(state.job.status))return;state.rerunning=true;['gait-rerun','gait-analyze-selected','gait-analyze-all'].forEach(id=>$(id).disabled=true);try{const data=await api(`/api/gait/jobs/${encodeURIComponent(id)}/rerun`,json({options:options()}));resetResult();clearDerivedVideos();await useJob(data.job);await historyList();message('已创建新的分析任务，原结果仍保留；符合条件的跟踪缓存会自动复用。');}catch(error){message(error.message,'error');$('gait-rerun').disabled=false;if(state.report)renderTracks(state.report.tracking);}finally{state.rerunning=false;}}
-  async function review(archive) {const id=state.job?.id||state.job?.job_id;if(!id)return;if(archive&&isMultiReport()){message('请先选定病例本人并完成单人分析，多人结果不能合并归档。','error','gait-review-message');return;}$('gait-save-notes').disabled=true;$('gait-archive').disabled=true;try{const data=await api(`/api/gait/jobs/${encodeURIComponent(id)}/review`,json({notes:$('gait-review-notes').value.trim(),...(archive?{archive:true}:{})}));if(data.job)renderJob(data.job);else{const refreshed=await api(`/api/gait/jobs/${encodeURIComponent(id)}`);renderJob(refreshed.job);}message(archive?'已归入病例，并采用本次评估结果。':'备注已保存。','normal','gait-review-message');}catch(error){message(error.message,'error','gait-review-message');$('gait-save-notes').disabled=false;updateArchiveState();}}
+  async function rerun() {const id=state.job?.id||state.job?.job_id;if(!id||state.rerunning||state.loadingJob||state.saving||!terminal.has(state.job.status))return;state.rerunning=true;['gait-rerun','gait-analyze-selected','gait-analyze-all'].forEach(id=>$(id).disabled=true);try{const data=await api(`/api/gait/jobs/${encodeURIComponent(id)}/rerun`,json({options:options()}));resetResult();clearDerivedVideos();await useJob(data.job);await historyList();message('已创建新的分析任务，原结果仍保留；符合条件的跟踪缓存会自动复用。');}catch(error){message(error.message,'error');$('gait-rerun').disabled=false;if(state.report)renderTracks(state.report.tracking);}finally{state.rerunning=false;}}
+  async function review(archive) {const id=state.job?.id||state.job?.job_id;if(!id||state.saving||state.loadingJob||state.rerunning)return;if(archive&&isMultiReport()){message('请先选定病例本人并完成单人分析，多人结果不能合并归档。','error','gait-review-message');return;}if(archive&&(!state.report||state.job?.status!=='completed'))return;state.saving=true;$('gait-save-notes').disabled=true;$('gait-archive').disabled=true;try{const data=await api(`/api/gait/jobs/${encodeURIComponent(id)}/review`,json({notes:$('gait-review-notes').value.trim(),...(archive?{archive:true}:{})}));if(data.job)renderJob(data.job);else{const refreshed=await api(`/api/gait/jobs/${encodeURIComponent(id)}`);renderJob(refreshed.job);}message(archive?'已归入病例，并采用本次评估结果。':'备注已保存。','normal','gait-review-message');}catch(error){message(error.message,'error','gait-review-message');$('gait-save-notes').disabled=false;updateArchiveState();}finally{state.saving=false;}}
   function activeVideo() {return videos[state.view];}
   function formatTime(seconds) {if(!Number.isFinite(seconds))return '00:00';return `${String(Math.floor(seconds/60)).padStart(2,'0')}:${String(Math.floor(seconds%60)).padStart(2,'0')}`;}
-  function syncTime(time,source=activeVideo(),force=false) {Object.values(videos).forEach(v=>{if(v!==source&&v.readyState>=1&&(force||Math.abs(v.currentTime-time)>.08))v.currentTime=Math.min(time,v.duration||time);});$('gait-seek').value=String(time);$('gait-time').textContent=`${formatTime(time)} / ${formatTime(source.duration)}`;}
-  function setView(view) {const previous=activeVideo();const time=previous?.currentTime||0;const wasPlaying=previous&&!previous.paused;Object.values(videos).forEach(v=>v.pause());state.view=view;Object.entries(videos).forEach(([kind,v])=>v.hidden=kind!==view||!v.getAttribute('src'));document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.view===view)));$('gait-media-label').textContent={original:'原始视频',overlay:'跟踪叠加',masks:'轮廓 Mask'}[view];const next=activeVideo();if(next.readyState>=1){next.currentTime=Math.min(time,next.duration||time);$('gait-seek').max=String(next.duration||1);syncTime(next.currentTime,next,true);}if(wasPlaying)next.play().catch(()=>{});}
-  function bindPlayer() {Object.values(videos).forEach(video=>{video.addEventListener('loadedmetadata',()=>{if(video===activeVideo()){$('gait-seek').disabled=false;$('gait-seek').max=String(video.duration||1);['gait-play','gait-frame-prev','gait-frame-next'].forEach(id=>$(id).disabled=false);syncTime(video.currentTime,video);}if(video===videos.original&&state.file)message(`${video.videoWidth} × ${video.videoHeight} · ${formatTime(video.duration)}`,'normal','gait-media-note');});video.addEventListener('timeupdate',()=>{if(video===activeVideo())syncTime(video.currentTime,video);});video.addEventListener('play',()=>{$('gait-play').textContent='Ⅱ';$('gait-play').setAttribute('aria-label','暂停视频');});video.addEventListener('pause',()=>{$('gait-play').textContent='▷';$('gait-play').setAttribute('aria-label','播放视频');});video.addEventListener('error',()=>{if(video.getAttribute('src'))message('此视频格式无法在浏览器预览，仍可提交分析或下载原文件查看。','normal','gait-media-note');});});$('gait-play').addEventListener('click',()=>{const video=activeVideo();if(video.paused)video.play().catch(()=>message('浏览器暂时无法播放此文件。','error','gait-media-note'));else video.pause();});$('gait-seek').addEventListener('input',()=>{const v=activeVideo();v.currentTime=Number($('gait-seek').value);syncTime(v.currentTime,v,true);});[-1,1].forEach((direction,i)=>$(['gait-frame-prev','gait-frame-next'][i]).addEventListener('click',()=>{const v=activeVideo();v.pause();v.currentTime=Math.max(0,Math.min(v.duration||0,v.currentTime+direction/state.fps));syncTime(v.currentTime,v,true);}));$('gait-speed').addEventListener('change',()=>Object.values(videos).forEach(v=>v.playbackRate=Number($('gait-speed').value)));$('gait-loop').addEventListener('click',()=>{state.loop=!state.loop;Object.values(videos).forEach(v=>v.loop=state.loop);$('gait-loop').setAttribute('aria-pressed',String(state.loop));});document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));}
-  async function init() {addSetupFields();bindPlayer();document.querySelectorAll('[data-audience]').forEach(b=>b.addEventListener('click',()=>{state.audience=b.dataset.audience;document.querySelectorAll('[data-audience]').forEach(x=>x.setAttribute('aria-selected',String(x===b)));$('gait-quality-details').closest('details').open=state.audience==='doctor';}));$('gait-file').addEventListener('change',()=>pickFile($('gait-file').files[0]));const drop=$('gait-dropzone');drop.addEventListener('click',()=>$('gait-file').click());drop.addEventListener('keydown',event=>{if(['Enter',' '].includes(event.key)){event.preventDefault();$('gait-file').click();}});['dragenter','dragover'].forEach(type=>drop.addEventListener(type,event=>{event.preventDefault();drop.classList.add('dragging');}));['dragleave','drop'].forEach(type=>drop.addEventListener(type,event=>{event.preventDefault();drop.classList.remove('dragging');if(type==='drop')pickFile(event.dataTransfer.files[0]);}));$('gait-start').addEventListener('click',start);$('gait-cancel').addEventListener('click',cancel);$('gait-refresh').addEventListener('click',historyList);$('gait-rerun').addEventListener('click',rerun);$('gait-save-notes').addEventListener('click',()=>review(false));$('gait-archive').addEventListener('click',()=>review(true));document.querySelectorAll('a[aria-disabled]').forEach(a=>a.addEventListener('click',event=>{if(a.getAttribute('aria-disabled')==='true'){event.preventDefault();message('报告将在结果生成后开放。');}}));window.addEventListener('beforeunload',()=>{clearTimeout(state.poll);if(state.objectUrl)URL.revokeObjectURL(state.objectUrl);});
-    const checks=await Promise.allSettled([api('/api/gait/health'),api('/api/cases/default/workspace')]);const health=checks[0];if(health.status==='fulfilled'){state.health=health.value.health;$('gait-service').textContent=state.health?.available?'计算服务就绪':'计算服务待就绪';$('gait-service').className='ms-chip '+(state.health?.available?'good':'warn');}else{$('gait-service').textContent='服务暂不可用';$('gait-service').className='ms-chip warn';message(health.reason.message,'error');}const workspace=checks[1];if(workspace.status==='fulfilled'){useCase(workspace.value.workspace?.case);if(query.get('case_id')){state.caseId=query.get('case_id');useCase({id:state.caseId,title:'当前检查'});}}else{$('gait-case-label').textContent='请登录后创建检查';message('请先登录本地账号，再导入并保存评估。','error');const link=document.createElement('a');link.href='login.html';link.className='ms-button';link.textContent='登录账号 ↗';$('gait-message').after(link);}await historyList();if(query.get('job_id'))await openJob(query.get('job_id'));if(query.get('audience')==='doctor')document.querySelector('[data-audience=doctor]').click();}
+  function syncTime(time,source=activeVideo(),force=false) {selectFrame(time);Object.values(videos).forEach(v=>{if(v!==source&&v.readyState>=1&&(force||Math.abs(v.currentTime-time)>.08))v.currentTime=Math.min(time,v.duration||time);});$('gait-seek').value=String(time);$('gait-time').textContent=`${formatTime(time)} / ${formatTime(source.duration)}`;}
+  function playable(){
+    const v=activeVideo(),ready=v.readyState>=1&&Boolean(v.getAttribute('src'));
+    ['gait-play','gait-frame-prev','gait-frame-next','gait-seek'].forEach(id=>$(id).disabled=!ready);
+    if(ready)$('gait-seek').max=String(v.duration||1);
+    $('gait-play').setAttribute('aria-label',v.paused?'播放视频':'暂停视频');
+  }
+  function setView(view) {
+    const previous=activeVideo();
+    const time=previous?.currentTime||0;
+    const wasPlaying=previous&&!previous.paused;
+    Object.values(videos).forEach(v=>v.pause());
+    state.view=view;
+    Object.entries(videos).forEach(([kind,v])=>v.hidden=kind!==view||!v.getAttribute('src'));
+    document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===view)));
+    const local=state.objectUrl&&videos.original.getAttribute('src')===state.objectUrl;
+    $('gait-media-label').textContent={original:local?'原始视频':'视频片段',overlay:'跟踪叠加',masks:'连续剪影'}[view];
+    $('gait-frames').hidden=view!=='masks'||!$('gait-frames').children.length;
+    const next=activeVideo();
+    playable();
+    if(next.readyState>=1){
+      next.currentTime=Math.min(time,next.duration||time);
+      syncTime(next.currentTime,next,true);
+      if(view==='masks')sampleMasks();
+    }
+    if(wasPlaying)next.play().catch(()=>{});
+  }
+  function stepFrame(direction){
+    const video=activeVideo();
+    if(!video.readyState)return;
+    video.pause();
+    video.currentTime=Math.max(0,Math.min(video.duration||0,video.currentTime+direction/state.fps));
+    syncTime(video.currentTime,video,true);
+  }
+  function bindPlayer() {
+    Object.values(videos).forEach(video=>{
+      video.addEventListener('loadedmetadata',()=>{
+        if(video===activeVideo()){
+          playable();
+          syncTime(video.currentTime,video);
+          if(state.view==='masks')sampleMasks();
+        }
+        syncStudio();
+      });
+      video.addEventListener('timeupdate',()=>{if(video===activeVideo())syncTime(video.currentTime,video);});
+      ['play','pause','ended'].forEach(name=>video.addEventListener(name,()=>{if(video===activeVideo())playable()}));
+      video.addEventListener('error',()=>{
+        if(video===activeVideo()&&video.getAttribute('src')){
+          message('此视频格式无法在浏览器预览，仍可提交分析或下载原文件查看。','normal','gait-media-note');
+          playable();
+        }
+      });
+    });
+    $('gait-play').addEventListener('click',()=>{
+      const video=activeVideo();
+      if(video.paused)video.play().catch(()=>message('浏览器暂时无法播放此文件。','error','gait-media-note'));
+      else video.pause();
+    });
+    $('gait-seek').addEventListener('input',()=>{
+      const v=activeVideo();
+      v.currentTime=Number($('gait-seek').value);
+      syncTime(v.currentTime,v,true);
+    });
+    $('gait-frame-prev').addEventListener('click',()=>stepFrame(-1));
+    $('gait-frame-next').addEventListener('click',()=>stepFrame(1));
+    $('gait-player').tabIndex=0;
+    $('gait-player').setAttribute('aria-label','视频预览，空格播放或暂停，方向键逐帧查看');
+    $('gait-player').addEventListener('keydown',event=>{
+      if(event.target!==$('gait-player')||!['ArrowLeft','ArrowRight',' '].includes(event.key))return;
+      event.preventDefault();
+      if(event.key===' ')$('gait-play').click();
+      else stepFrame(event.key==='ArrowLeft'?-1:1);
+    });
+    $('gait-speed').addEventListener('change',()=>Object.values(videos).forEach(v=>v.playbackRate=Number($('gait-speed').value)));
+    $('gait-loop').addEventListener('click',()=>{
+      state.loop=!state.loop;
+      Object.values(videos).forEach(v=>v.loop=state.loop);
+      $('gait-loop').setAttribute('aria-pressed',String(state.loop));
+    });
+    document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));
+  }
+  async function init() {
+    addSetupFields();
+    bindStudio();
+    bindPlayer();
+    document.querySelectorAll('[data-audience]').forEach(button=>button.addEventListener('click',()=>{
+      state.audience=button.dataset.audience;
+      document.querySelectorAll('[data-audience]').forEach(x=>x.setAttribute('aria-pressed',String(x===button)));
+      $('gait-quality-details').closest('details').open=state.audience==='doctor';
+    }));
+    $('gait-file').addEventListener('change',()=>pickFile($('gait-file').files[0]));
+    const drop=$('gait-dropzone');
+    drop.addEventListener('click',()=>$('gait-file').click());
+    for(const type of ['dragenter','dragover','dragleave','drop']){
+      drop.addEventListener(type,event=>{
+        event.preventDefault();
+        $('gait-studio').classList.toggle('dragging',type==='dragenter'||type==='dragover');
+        if(type==='drop')pickFile(event.dataTransfer.files[0]);
+      });
+    }
+    $('gait-start').addEventListener('click',start);
+    $('gait-cancel').addEventListener('click',cancel);
+    $('gait-refresh').addEventListener('click',historyList);
+    $('gait-rerun').addEventListener('click',()=>{$('gait-settings').close();rerun()});
+    $('gait-save-notes').addEventListener('click',()=>review(false));
+    document.querySelectorAll('a[aria-disabled]').forEach(a=>a.addEventListener('click',event=>{
+      if(a.getAttribute('aria-disabled')==='true'){event.preventDefault();message('报告将在结果生成后开放。');}
+    }));
+    window.addEventListener('beforeunload',()=>{
+      clearTimeout(state.poll);
+      clearFrames();
+      if(state.objectUrl)URL.revokeObjectURL(state.objectUrl);
+    });
+    const requested = query.get('case_id');
+    const route = requested ? `/api/cases/${encodeURIComponent(requested)}/workspace` : '/api/cases/default/workspace';
+    const [health,workspace]=await Promise.allSettled([api('/api/gait/health'),api(route)]);
+    if(health.status==='fulfilled'){
+      state.health=health.value.health;
+      $('gait-service').textContent=state.health?.available?'计算服务就绪':'计算服务待就绪';
+      $('gait-service').className='ms-chip '+(state.health?.available?'good':'warn');
+    }else{
+      $('gait-service').textContent='服务暂不可用';
+      $('gait-service').className='ms-chip warn';
+      message(health.reason.message,'error');
+    }
+    const current = workspace.status === 'fulfilled' ? workspace.value.workspace?.case : null;
+    if (current?.id && (!requested || requested === current.id)) {
+      useCase(current);
+    } else if (requested) {
+      $('gait-case-label').textContent='所选病例不可用';
+      message('无法核实所选病例，请从健康中心重新进入。','error');
+      $('gait-start').disabled = true;
+      $('gait-dropzone').disabled = true;
+      $('gait-placeholder').disabled = true;
+      $('gait-refresh').disabled = true;
+      $('gait-file').disabled = true;
+      $('gait-dropzone').setAttribute('aria-disabled','true');
+      return;
+    } else{$('gait-case-label').textContent='请登录后创建检查';message('请先登录本地账号，再导入并保存评估。','error');const link=document.createElement('a');link.href='login.html';link.className='btn secondary';link.textContent='登录账号 ↗';$('gait-message').after(link);}await historyList();if(query.get('job_id'))await openJob(query.get('job_id'), requested);if(query.get('audience')==='doctor')document.querySelector('[data-audience=doctor]').click();}
   init();
 })();

@@ -65,56 +65,100 @@
         const zoomOut = doc.getElementById("workspace-zoom-out");
         const resetButton = doc.getElementById("workspace-view-reset");
         const cards = [doc.getElementById("main-image-card"), doc.getElementById("sub-image-card")].filter(Boolean);
-        const labels = [doc.getElementById("main-image-label"), doc.getElementById("sub-image-label")].filter(Boolean);
+        const split = doc.getElementById("splitter");
         const hasImage = () => cards.some(card => !card.classList.contains("hidden"));
         const render = () => {
             const { x, y, scale } = viewport.snapshot();
-            wrapper.style.transform = `translate(${x}px, ${y}px) scale(${scale}) scaleX(${mirror()})`;
-            // Mirroring the image must not turn its view label into reversed text.
-            labels.forEach(label => { label.style.transform = `scaleX(${mirror()})`; });
-            if (output) output.textContent = `${Math.round(scale * 100)}%`;
+            // Both viewports share the image transform. Labels and the splitter remain fixed.
+            wrapper.style.setProperty("--image-view", `translate(${x}px, ${y}px) scale(${scale}) scaleX(${mirror()})`);
+            if (output) {
+                output.textContent = `${Math.round(scale * 100)}%`;
+                output.disabled = !hasImage();
+                output.ariaLabel = `当前缩放 ${output.textContent}，适应窗口`;
+            }
             if (zoomIn) zoomIn.disabled = !hasImage() || scale >= 10;
             if (zoomOut) zoomOut.disabled = !hasImage() || scale <= 0.1;
             if (resetButton) resetButton.disabled = !hasImage();
         };
         const fitImages = () => {
-            const count = Math.max(1, cards.filter(card => !card.classList.contains("hidden")).length);
-            const gap = parseFloat(view.getComputedStyle(wrapper).columnGap) || 0;
-            cards.forEach(card => {
+            const visible = cards.filter(card => card.getClientRects().length);
+            const both = visible.length === 2;
+            const twin = both && wrapper.dataset.layout === "twin";
+            const gap = twin ? parseFloat(view.getComputedStyle(wrapper).columnGap) || 0 : 0;
+            const room = Math.max(1, (container.clientWidth - gap) / (twin ? 2 : 1));
+            const maxHeight = Math.max(1, container.clientHeight - (both ? 25 : 0));
+            let tallest = 0;
+            visible.forEach(card => {
                 const img = card.querySelector("img");
-                if (!img) return;
-                img.style.maxWidth = `${Math.max(1, (container.clientWidth - gap * (count - 1)) / count)}px`;
-                img.style.maxHeight = `${Math.max(1, container.clientHeight)}px`;
+                const ratio = (img.naturalWidth / img.naturalHeight) || 1;
+                const w = Math.min(room, maxHeight * ratio);
+                const h = w / ratio;
+                card.style.width = w + "px";
+                card.style.height = h + "px";
+                tallest = Math.max(tallest, h);
             });
+            // Leave room above both images for the orientation and role labels.
+            wrapper.style.marginTop = both ? Math.max(0, tallest + 50 - container.clientHeight) + "px" : "";
             render();
         };
-        const position = (event) => {
-            const rect = container.getBoundingClientRect();
+        let origin = null;
+        const position = event => {
+            const rect = origin || (event.target.closest(".plate") || container).getBoundingClientRect();
             return { x: event.clientX - rect.left - rect.width / 2, y: event.clientY - rect.top - rect.height / 2 };
         };
-        const reset = () => { viewport.reset(); render(); };
+        const active = new Set();
+        const setSplit = value => {
+            const percent = Math.max(0, Math.min(100, Math.round(value)));
+            wrapper.style.setProperty("--split", percent + "%");
+            split.setAttribute("aria-valuenow", String(percent));
+            split.setAttribute("aria-valuetext", `输入图 ${percent}%，标注 ${100 - percent}%`);
+        };
+        let sliding = null;
+        const splitAt = event => {
+            const bounds = wrapper.getBoundingClientRect();
+            if (bounds.width) setSplit((event.clientX - bounds.x) * 100 / bounds.width);
+        };
+        split?.addEventListener("keydown", event => {
+            const step = event.shiftKey ? 10 : 1;
+            const increments = { ArrowLeft: -step, ArrowRight: step, ArrowDown: -step, ArrowUp: step, Home: -100, End: 100 };
+            if (!Object.hasOwn(increments, event.key)) return;
+            event.preventDefault();
+            setSplit(Number(split.getAttribute("aria-valuenow")) + increments[event.key]);
+        });
+        const cancel = () => {
+            active.clear();
+            viewport.cancel();
+            origin = sliding = null;
+        };
+        const reset = () => { cancel(); viewport.reset(); render(); };
         container.addEventListener("pointerdown", event => {
             if (!hasImage() || (event.pointerType === "mouse" && event.button !== 0)) return;
+            if (!active.size) origin = (event.target.closest(".plate") || container).getBoundingClientRect();
             if (!viewport.start(event.pointerId, position(event))) return;
+            active.add(event.pointerId);
+            sliding = active.size === 1 && event.target.closest("#splitter") ? event.pointerId : null;
             event.preventDefault();
-            container.focus({ preventScroll: true });
+            (sliding !== null ? split : container).focus({ preventScroll: true });
             container.setPointerCapture(event.pointerId);
         });
         container.addEventListener("pointermove", event => {
             if (!container.hasPointerCapture(event.pointerId)) return;
+            if (event.pointerId === sliding) { splitAt(event); return; }
             viewport.move(event.pointerId, position(event));
             render();
         });
         const release = event => {
+            active.delete(event.pointerId);
+            if (!active.size) sliding = origin = null;
             viewport.end(event.pointerId);
             if (container.hasPointerCapture(event.pointerId)) container.releasePointerCapture(event.pointerId);
         };
         container.addEventListener("pointerup", release);
         container.addEventListener("pointercancel", release);
-        container.addEventListener("lostpointercapture", event => viewport.end(event.pointerId));
-        view.addEventListener("blur", () => viewport.cancel());
+        container.addEventListener("lostpointercapture", release);
+        view.addEventListener("blur", cancel);
         container.addEventListener("wheel", event => {
-            if (!hasImage() || event.deltaY === 0) return;
+            if (!hasImage() || event.ctrlKey || event.metaKey || event.deltaY === 0) return;
             event.preventDefault();
             viewport.zoom(event.deltaY < 0 ? 1.1 : 1 / 1.1, position(event));
             render();
@@ -134,13 +178,18 @@
         });
         zoomIn?.addEventListener("click", () => { viewport.zoom(1.1); render(); });
         zoomOut?.addEventListener("click", () => { viewport.zoom(1 / 1.1); render(); });
-        resetButton?.addEventListener("click", reset);
+        resetButton?.addEventListener("click", () => { reset(); if (split) setSplit(34); });
+        output?.addEventListener("click", reset);
         const resizeObserver = new view.ResizeObserver(fitImages);
         resizeObserver.observe(container);
         const observer = new view.MutationObserver(fitImages);
-        cards.forEach(card => observer.observe(card, { attributes: true, attributeFilter: ["class"] }));
+        cards.forEach(card => {
+            observer.observe(card, { attributes: true, attributeFilter: ["class"] });
+            card.querySelector("img")?.addEventListener("load", fitImages);
+        });
+        observer.observe(wrapper, { attributes: true, attributeFilter: ["data-layout"] });
         fitImages();
-        return { reset, refresh: render };
+        return { reset, refresh: render, fitImages, setSplit };
     }
 
     function mountShell(doc) {
@@ -173,13 +222,14 @@
             }
         };
         toggle.addEventListener("click", () => {
+            if (opened) return;
             returnFocus = doc.activeElement;
             setOpen(true);
         });
         close.addEventListener("click", () => setOpen(false));
         backdrop.addEventListener("click", () => setOpen(false));
         doc.addEventListener("keydown", event => {
-            if (!opened) return;
+            if (!opened || doc.querySelector("dialog[open]")) return;
             if (event.key === "Escape") {
                 event.preventDefault();
                 setOpen(false);
@@ -191,6 +241,26 @@
                 else if (!event.shiftKey && doc.activeElement === last) { event.preventDefault(); first.focus(); }
             }
         });
+        const dragHandle = (node, opening) => {
+            let start = null;
+            node.addEventListener("pointerdown", event => {
+                if (event.button !== 0 || !narrow.matches) return;
+                start = event.clientY;
+                node.setPointerCapture(event.pointerId);
+            });
+            node.addEventListener("pointerup", event => {
+                if (start === null || !node.hasPointerCapture(event.pointerId)) return;
+                const delta = (start - event.clientY) * (opening ? 1 : -1);
+                start = null;
+                if (delta > 36) {
+                    if (opening) returnFocus = toggle;
+                    setOpen(opening);
+                }
+            });
+            node.addEventListener("pointercancel", () => { start = null; });
+        };
+        dragHandle(toggle, true);
+        dragHandle(close, false);
         const tablist = doc.querySelector('[role="tablist"][aria-label="分析模式"]');
         const tabs = [...tablist.querySelectorAll('[role="tab"]')];
         const syncTabs = () => tabs.forEach(tab => { tab.tabIndex = tab.getAttribute("aria-selected") === "true" ? 0 : -1; });

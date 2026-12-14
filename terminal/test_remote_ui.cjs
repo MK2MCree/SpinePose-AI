@@ -60,10 +60,10 @@ const assets = {'remote-captures.js':'remote-captures.js', 'remote-captures.css'
         const js=p.includes('personal')?'personal-app.js':'gait-workspace.js';
         const html=fs.readFileSync(path.join(web,p.slice(1)),'utf8').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'')
           .replace('</head>', '<script>window.MindSpineAuth={requireUser:async()=>true}</script><script src="/terminal/native-bridge.js"></script>'+
-             '<script src="/'+js+'" defer></script><script src="/terminal/remote-captures.js" defer></script></head>');
+             '<script src="/shell.js" defer></script><script src="/'+js+'" defer></script><script src="/terminal/remote-captures.js" defer></script></head>');
         return route.fulfill({contentType:'text/html; charset=utf-8',body:html});
       }
-      if(['/personal-app.js','/gait-workspace.js'].includes(p)) return route.fulfill({path:path.join(web,p.slice(1))});
+      if(['/shell.js','/personal-app.js','/gait-workspace.js'].includes(p)) return route.fulfill({path:path.join(web,p.slice(1))});
       if(p.startsWith('/api/')) {if(method!=='GET') mutations.push(p);return send(200,{workspace:{case:{id:'case-demo'}},health:{available:true},jobs:[]});}
       return route.fulfill({status:404,body:''});
     });

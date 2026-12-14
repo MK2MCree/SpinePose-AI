@@ -5,11 +5,12 @@ bounded chart/activity samples disclose their coverage and never invent values.
 """
 from __future__ import annotations
 
-from collections import Counter
+from collections import Counter, OrderedDict
+from dataclasses import dataclass, field
+import threading
 from datetime import date, datetime, timezone
 import hashlib
 import json
-import math
 import re
 
 from fastapi import APIRouter, Request
@@ -17,6 +18,7 @@ from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, Field
 
 from .spine_agent import SpineAgentPermissionError, SpineAgentValidationError
+from .measurement_policy import measurements, provenance, comparable
 
 
 KINDS = {"dr": "DR / X 光", "rgb": "体表影像", "video": "步态视频", "clinical": "临床记录", "checkin": "状态打卡"}
@@ -47,54 +49,46 @@ def _date_range(start_date, end_date):
     return {"start_date": start_date, "end_date": end_date}
 
 
-def _metadata(value):
-    # Only machine provenance, never user free text, a path, or an arbitrary blob.
-    return value if isinstance(value, str) and re.fullmatch(r"[A-Za-z0-9_.+ -]{1,80}", value) else None
+@dataclass
+class InsightsRead:
+    payload: dict | None = None
+    gait_jobs: list = field(default_factory=list)
+    tool_runs: list = field(default_factory=list)
+    body: bytes | None = None
+    etag: str = ""
 
 
-def _number(value, low=-360, high=360):
-    if isinstance(value, bool):
+def _encoded(data):
+    return json.dumps(data, separators=(",", ":"), ensure_ascii=False, allow_nan=False).encode("utf-8")
+
+
+class ValidatorIndex:
+    """Process-local and bounded. Both keys and values are hashes, never raw records."""
+    def __init__(self, maximum=128):
+        self._tags = OrderedDict()
+        self._lock = threading.Lock()
+        self.maximum = maximum
+
+    def matching(self, fingerprint, choices):
+        with self._lock:
+            tag = self._tags.get(fingerprint)
+            if tag and tag in choices:
+                self._tags.move_to_end(fingerprint)
+                return tag
         return None
-    try:
-        number = float(value)
-        return number if math.isfinite(number) and low <= number <= high else None
-    except (TypeError, ValueError, OverflowError):
-        return None
 
-
-def _measurements(entry):
-    payload = entry.get("payload") or {}
-    if entry["status"] not in {"completed", "manual"} or payload.get("research_demo") or payload.get("generated_image"):
-        return
-    if isinstance(payload.get("quality"), dict) and payload["quality"].get("passed") is False:
-        return
-    kind = entry["kind"]
-    raw = payload.get("angles") if isinstance(payload.get("angles"), dict) else {}
-    units = payload.get("metric_units") if isinstance(payload.get("metric_units"), dict) else {}
-    definitions = []
-    if kind == "dr":
-        definitions = [(key, key, raw.get(key), "°", -360, 360) for key in ("LL", "SSA", "SS", "HARRISON_A", "LCA")]
-        if isinstance(payload.get("calibration"), dict) and payload["calibration"].get("calibrated") is True:
-            definitions.append(("LCI", "LCI", raw.get("LCI"), "mm", -1000, 1000))
-    elif kind == "clinical":
-        definitions = [("cobb_angle", "Cobb 角", payload.get("cobb_angle"), "°", 0, 180),
-                       ("atr_angle", "躯干旋转角", payload.get("atr_angle"), "°", -180, 180)]
-    elif kind == "checkin":
-        definitions = [("pain_score", "疼痛评分", payload.get("pain_score"), "分", 0, 10),
-                       ("activity_limit", "活动受限", payload.get("activity_limit"), "分", 0, 10)]
-    elif kind == "video" and isinstance(payload.get("quality"), dict) and payload["quality"].get("passed") is True:
-        definitions = [("positive_probability", "模型阳性概率（非诊断）", payload.get("positive_probability"), "概率", 0, 1)]
-    for metric, label, raw_value, default_unit, low, high in definitions:
-        value = _number(raw_value, low, high)
-        unit = units.get(metric, payload.get("unit", default_unit))
-        allowed = {"°", "deg", "rad"} if default_unit == "°" else {default_unit}
-        if value is not None and isinstance(unit, str) and unit in allowed:
-            yield metric, label, value, unit
+    def store(self, fingerprint, tag):
+        with self._lock:
+            self._tags[fingerprint] = tag
+            self._tags.move_to_end(fingerprint)
+            while len(self._tags) > self.maximum:
+                self._tags.popitem(last=False)
 
 
 class CaseInsights:
     def __init__(self, store, personal_store, *, gait_jobs=None, tool_runs=None):
         self.store, self.personal_store = store, personal_store
+        self._validators = ValidatorIndex()
         self.gait_jobs = gait_jobs or (lambda owner, case_id: [])
         self.tool_runs = tool_runs or (lambda owner, case_id: [])
 
@@ -107,49 +101,41 @@ class CaseInsights:
                 condition += f" AND recorded_at {operator} ?"
                 args.append(selected[key])
         with self.personal_store._connect() as db:
+            db.execute("BEGIN")  # count and page must use the same SQLite snapshot
             counts = dict(db.execute(f"SELECT kind,COUNT(*) FROM personal_case_entries WHERE {condition} GROUP BY kind", args).fetchall())
-            rows = db.execute(f"SELECT * FROM personal_case_entries WHERE {condition} ORDER BY recorded_at DESC,created_at DESC,id LIMIT ?", [*args, RECORD_LIMIT]).fetchall()
-        return [self.personal_store._entry(row) for row in rows], counts
+            rows = db.execute(f"SELECT id,kind,status,recorded_at,title,payload_json FROM personal_case_entries WHERE {condition} ORDER BY recorded_at DESC,created_at DESC,id LIMIT ?", [*args, RECORD_LIMIT]).fetchall()
+        return rows, counts
+
+    @staticmethod
+    def _entries(rows):
+        for row in rows:
+            try:
+                data = json.loads(row["payload_json"] or "{}")
+            except (TypeError, json.JSONDecodeError):
+                data = {}
+            yield {"id": row["id"], "kind": row["kind"], "status": row["status"],
+                   "recorded_at": row["recorded_at"], "title": row["title"],
+                   "payload": data if isinstance(data, dict) else {}}
+
+    def _recheck(self, user_id, case_id, role):
+        if self.store.get_case(user_id, case_id)["role"] != role:
+            raise SpineAgentPermissionError("协作权限已改变，请重新加载")
 
     def get(self, user_id, case_id, *, start_date=None, end_date=None):
+        return self.read(user_id, case_id, start_date=start_date, end_date=end_date).payload
+
+    def read(self, user_id, case_id, *, start_date=None, end_date=None, http_tags=None):
+        """Fetch each provider once. Only the authorized workspace reuses its job lists."""
         case = self.store.get_case(user_id, case_id)  # Authorize before touching another store.
         selected = _date_range(start_date, end_date)
         owner = case["owner_user_id"]
         redacted = case["role"] == "researcher"
-        entries, counts = self._records(owner, case_id, selected)
-        grouped = {}
-        # The database orders newest first. Preserve creation order for same-day
-        # measurements so a chart's last point is not chosen by a random UUID.
-        for entry in reversed(entries):
-            payload = entry.get("payload") or {}
-            source = "manual" if entry["status"] == "manual" or entry["kind"] in {"clinical", "checkin"} else "model"
-            protocol = _metadata(payload.get("protocol_version"))
-            model = _metadata(payload.get("model_version"))
-            capture = _metadata(payload.get("capture_condition"))
-            tool = payload.get("tool") if payload.get("tool") in ("keypoints", "roi", "gait", "pseudo_dr") else None
-            for metric, label, value, unit in _measurements(entry):
-                signature = (entry["kind"], metric, source, unit, protocol, model, capture, tool)
-                identifier = hashlib.sha256(json.dumps(signature).encode()).hexdigest()[:20]
-                series = grouped.setdefault(identifier, {
-                    "id": identifier, "label": KINDS[entry["kind"]] + " · " + label,
-                    "metric": metric, "kind": entry["kind"], "source": source, "unit": unit,
-                    "tool": tool,
-                    "protocol_version": protocol, "model_version": model, "capture_condition": capture,
-                    "comparable": bool(protocol and capture and (model or source == "manual")), "points": [],
-                })
-                point = {"date": entry["recorded_at"], "value": value}
-                if not redacted:
-                    point["entry_id"] = entry["id"]
-                series["points"].append(point)
-        series = sorted(grouped.values(), key=lambda item: item["id"])
-        for item in series:
-            item["points"].sort(key=lambda point: point["date"])
-
+        rows, counts = self._records(owner, case_id, selected)
         tasks = []
-        for source, provider in (("gait", self.gait_jobs), ("agent", self.tool_runs)):
-            for task in provider(owner, case_id):
-                if task.get("case_id") != case_id:
-                    continue
+        gait_jobs = [j for j in self.gait_jobs(owner, case_id) if j.get("case_id") == case_id]
+        tool_runs = [j for j in self.tool_runs(owner, case_id) if j.get("case_id") == case_id]
+        for source, items in (("gait", gait_jobs), ("agent", tool_runs)):
+            for task in items:
                 timestamp = task.get("created_at")
                 try:
                     task_date = datetime.fromtimestamp(float(timestamp), timezone.utc).date().isoformat()
@@ -163,6 +149,45 @@ class CaseInsights:
         with self.store._connect() as db:
             self.store._require_access(db, user_id, case_id)
             open_reviews = db.execute("SELECT COUNT(*) FROM review_tasks WHERE case_id=? AND state='open'", (case_id,)).fetchone()[0]
+        if http_tags is not None:
+            # The projection is deterministic given these inputs. Hash the exact ordered rows,
+            # including payload values, so same-second edits, deletions and role changes invalidate.
+            # Hash rows separately to bound temporary allocations on large record payloads.
+            h = hashlib.sha256(_encoded([user_id, case_id, owner, case["role"], case["title"],
+                                         selected, counts, tasks, open_reviews, RECORD_LIMIT]))
+            for row in rows:
+                h.update(_encoded(tuple(row)))
+            signature_hash = h.digest()
+            tag = self._validators.matching(signature_hash, http_tags)
+            if tag:
+                self._recheck(user_id, case_id, case["role"])
+                return InsightsRead(etag=tag)
+        entries = list(self._entries(rows))
+        grouped = {}
+        # The database orders newest first. Preserve creation order for same-day
+        # measurements so a chart's last point is not chosen by a random UUID.
+        for entry in reversed(entries):
+            source, protocol, model, capture, tool = provenance(entry)
+            for metric, label, value, unit in measurements(entry):
+                signature = (entry["kind"], metric, source, unit, protocol, model, capture, tool)
+                if signature not in grouped:
+                    identifier = hashlib.sha256(json.dumps(signature).encode()).hexdigest()[:20]
+                    grouped[signature] = {
+                        "id": identifier, "label": KINDS[entry["kind"]] + " · " + label,
+                        "metric": metric, "kind": entry["kind"], "source": source, "unit": unit,
+                        "tool": tool,
+                        "protocol_version": protocol, "model_version": model, "capture_condition": capture,
+                        "comparable": comparable(source, protocol, model, capture), "points": [],
+                    }
+                series = grouped[signature]
+                point = {"date": entry["recorded_at"], "value": value}
+                if not redacted:
+                    point["entry_id"] = entry["id"]
+                series["points"].append(point)
+        series = sorted(grouped.values(), key=lambda item: item["id"])
+        for item in series:
+            item["points"].sort(key=lambda point: point["date"])
+
         activity = [{"id": entry["id"] if not redacted else f"record-{index}", "kind": entry["kind"],
                      "title": KINDS.get(entry["kind"], "病例记录") if redacted else entry["title"],
                      "date": entry["recorded_at"], "status": entry["status"]} for index, entry in enumerate(entries[:20])]
@@ -172,11 +197,7 @@ class CaseInsights:
         activity.sort(key=lambda item: (item["date"], item["id"]), reverse=True)
         states = Counter(task["state"] for task in tasks)
         total = sum(counts.values())
-        # Revalidate after reading providers: an authorization may be revoked mid-request.
-        current = self.store.get_case(user_id, case_id)
-        if current["role"] != case["role"]:
-            raise SpineAgentPermissionError("协作权限已改变，请重新加载")
-        return {
+        payload = {
             "case_id": case_id, "case": {"id": case_id, "title": "授权研究病例" if redacted else case["title"], "role": case["role"]},
             "permissions": {"can_manage_members": case["role"] == "owner", "read_only": redacted},
             "range": selected,
@@ -191,6 +212,18 @@ class CaseInsights:
                          "task_records": len(tasks), "open_reviews_scope": "current_case"},
             "refresh_after_seconds": 15,
         }
+        result = InsightsRead(payload)
+        if http_tags is not None:
+            result.body = _encoded({"code": 200, "insights": payload})
+            result.etag = '"' + hashlib.sha256(result.body).hexdigest() + '"'
+        elif not redacted:
+            result.gait_jobs, result.tool_runs = gait_jobs, tool_runs
+        self._recheck(user_id, case_id, case["role"])
+        if http_tags is not None:
+            self._validators.store(signature_hash, result.etag)
+            if result.etag in http_tags:
+                return InsightsRead(etag=result.etag)
+        return result
 
 
 class MemberChange(BaseModel):
@@ -228,13 +261,13 @@ def create_router(service, current_user, *, resolve_member, member_profile):
     @router.get("/api/cases/{case_id}/insights")
     def insights(request: Request, case_id: str, start_date: str | None = None, end_date: str | None = None):
         try:
-            payload = {"code": 200, "insights": service.get(authenticated(request), case_id, start_date=start_date, end_date=end_date)}
-            digest = hashlib.sha256(json.dumps(payload, sort_keys=True, ensure_ascii=False, allow_nan=False).encode()).hexdigest()
-            etag = '"' + digest + '"'
-            headers = {"ETag": etag, "Cache-Control": "private, no-cache", "Vary": "Cookie", "X-Poll-After": "15"}
-            if etag in [value.strip().removeprefix("W/") for value in request.headers.get("if-none-match", "").split(",")]:
+            validators = {v.strip().removeprefix("W/") for v in request.headers.get("if-none-match", "").split(",")}
+            result = service.read(authenticated(request), case_id, start_date=start_date, end_date=end_date,
+                                  http_tags=validators)
+            headers = {"ETag": result.etag, "Cache-Control": "private, no-cache", "Vary": "Cookie", "X-Poll-After": "15"}
+            if result.body is None:
                 return Response(status_code=304, headers=headers)
-            return JSONResponse(payload, headers=headers)
+            return Response(result.body, media_type="application/json", headers=headers)
         except (SpineAgentValidationError, SpineAgentPermissionError) as exc:
             return error(exc)
 

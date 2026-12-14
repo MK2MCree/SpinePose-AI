@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover">
     <meta name="description" content="登录脊见智诊工作台">
     <title>登录 · 脊见智诊 SpineInsight</title>
     <link rel="icon" type="image/png" sizes="32x32" href="brand/favicon-32.png">
@@ -10,46 +10,47 @@
     <script src="theme.js"></script>
     <link rel="stylesheet" href="theme.css">
     <link rel="stylesheet" href="vendor/fontawesome-free-6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="foundation.css">
+    <link rel="stylesheet" href="home.css">
     <link rel="stylesheet" href="auth.css">
+    <script src="shell.js" defer></script>
 </head>
 <body class="auth-page" data-page="login">
-    <div class="auth">
-        <section class="auth-story" aria-label="产品介绍">
-            <a href="index.html" aria-label="返回脊见智诊首页">
-                <img class="auth-logo logo-light" src="brand/lockup-light.png" alt="脊见智诊 SpineInsight" width="218" height="52">
-                <img class="auth-logo logo-dark" src="brand/lockup-dark.png" alt="脊见智诊 SpineInsight" width="218" height="52">
-            </a>
-            <div class="auth-story-body">
-                <h1>登录后，<br>继续你的脊柱健康随访</h1>
-                <ul class="auth-points">
-                    <li><span class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M12 6v12M9.5 8h5M9 11h6M9.5 14h5M10 17h4"/></svg></span><span><b>影像智能测算</b>X 光、DICOM 与体表照片，自动输出关键角度</span></li>
-                    <li><span class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4"/></svg></span><span><b>个人健康档案</b>问卷、影像与复测记录汇总在同一条时间线</span></li>
-                    <li><span class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></span><span><b>双版本报告</b>医生版保留专业参数，个人版通俗易懂</span></li>
-                </ul>
-            </div>
-            <p class="auth-legal">本系统用于辅助筛查与随访管理，不作为最终医疗诊断依据。</p>
-        </section>
-
-        <section class="auth-panel">
-            <div class="auth-top">
-                <a class="si-btn si-btn-ghost si-btn-sm" href="index.html"><svg class="auth-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>返回首页</a>
-                <div data-theme-switch></div>
-            </div>
-            <div class="auth-card" aria-labelledby="login-title">
-                <div><h2 id="login-title">欢迎回来</h2><p class="auth-sub">登录脊见智诊，查看你的档案与报告</p></div>
-                <div id="login-account-choices" class="auth-choices" hidden></div>
-                <form id="login-form" class="auth-card" style="padding:0;width:100%" novalidate>
+<header class="site-header"><div>
+ <a class="brand" href="index.html" aria-label="脊见智诊首页"><img class="brand-mark" src="brand/mark-96.png" alt=""><span>SpineInsight</span></a>
+ <nav aria-label="产品导航"><a href="health-home.html">健康摘要</a><a href="workspace.html">医生阅片</a><a href="gait-workspace.html">步态评估</a><a href="personal-case.html">健康档案</a></nav>
+ <div class="row"><a class="btn link smallbtn" href="index.html">产品首页</a><button type="button" class="btn tiny" data-shell-menu aria-label="页面与设置"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="M2.3 12a9.7 9.7 0 1 0 19.4 0 9.7 9.7 0 1 0-19.4 0ZM7.7 12H8m3.85 0h.3M16 12h.3"/></svg></button></div>
+</div></header>
+<main class="welcome">
+ <section class="launch" id="entry-choose" hidden>
+   <img class="brand-mark" src="brand/mark-96.png" alt="" width="66" height="66">
+   <h1>选择工作区</h1>
+   <p>选择登录后要打开的页面</p>
+   <div class="role-list" role="group" aria-label="选择工作区">
+   <button class="role" type="button" data-entry="health" aria-pressed="true"><span class="role-icon"><svg class="ic" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="M8 7a4 4 0 1 0 8 0 4 4 0 0 0-8 0M4 21v-1a8 7 0 0 1 16 0v1"/></svg></span><span class="grow"><strong>个人</strong><small>查看随访记录和个人检测</small></span><span class="role-tick"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg></span></button>
+   <button class="role" type="button" data-entry="work" aria-pressed="false"><span class="role-icon"><svg class="ic" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="M3 8V5q0-2 2-2h3m8 0h3q2 0 2 2v3M3 16v3q0 2 2 2h3m8 0h3q2 0 2-2v-3M7 12h10M9 8l3-2 3 2m0 8-3 2-3-2"/></svg></span><span class="grow"><strong>医生</strong><small>对照原片，核对测量结果</small></span><span class="role-tick"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg></span></button>
+   <button class="role" type="button" data-entry="capture" aria-pressed="false"><span class="role-icon"><svg class="ic" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3zM8 13a4 4 0 1 0 8 0 4 4 0 0 0-8 0"/></svg></span><span class="grow"><strong>采集人员</strong><small>录制视频，交接采集片段</small></span><span class="role-tick"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg></span></button>
+   </div>
+   <button id="entry-next" class="btn primary full lg" type="button">继续登录个人工作区</button>
+   <a href="register.html" class="btn link" data-auth-link>创建账号</a>
+ </section>
+ <section class="launch auth-card" id="entry-auth" aria-labelledby="login-title">
+   <img class="brand-mark" src="brand/mark-96.png" alt="" width="56" height="56">
+   <h1 id="login-title">登录脊见智诊</h1>
+   <p class="auth-sub">使用当前服务的账号继续</p>
+   <div id="login-account-choices" class="auth-choices" hidden></div>
+   <form id="login-form" class="auth-fields" method="post">
                     <div class="auth-field"><label for="login-username">用户名</label><input id="login-username" name="username" autocomplete="username" maxlength="32" required placeholder="输入用户名"></div>
                     <div class="auth-field"><label for="login-password">密码</label><div class="auth-password"><input id="login-password" name="password" type="password" autocomplete="current-password" required placeholder="输入密码"><button type="button" data-toggle-password="login-password" aria-label="显示密码" aria-pressed="false"><svg class="auth-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>
                     <p id="login-message" class="auth-message" aria-live="polite"></p>
-                    <button id="login-submit" class="si-btn si-btn-primary auth-submit" type="submit">登录</button>
+                    <button id="login-submit" class="btn primary full lg auth-submit" type="submit">登录</button>
                 </form>
-                <p class="auth-footnote">还没有账号？ <a href="register.html">创建账号</a></p>
-                <p class="auth-local"><svg class="auth-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>账号资料保存在本机数据库，不上传云端</p>
-            </div>
-        </section>
-    </div>
-    <script src="auth.js"></script>
-    <script src="auth-ui.js"></script>
-</body>
-</html>
+   <div class="row auth-options">
+    <a href="login.html?choose=1">选择工作区</a><a href="register.html" data-auth-link>创建账号</a>
+   </div>
+ </section>
+ <footer class="site-end"><div class="site-wrap"><div class="site-tail"><span>可访问的资料和功能由账号权限决定。</span><button data-shell-settings type="button">显示与外观</button></div></div></footer>
+</main>
+<script src="auth.js"></script>
+<script src="auth-ui.js"></script>
+</body></html>

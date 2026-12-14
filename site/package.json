@@ -15,8 +15,8 @@
     "build:browser": "vite build --config vite.browser.config.ts && node scripts/browser-notices.mjs",
     "build:web": "npm run build:browser && npm run sync-assets",
     "typecheck": "tsc --noEmit --incremental false && tsc -p tsconfig.browser.json",
-    "test:logic": "node ../tests/agent_composer.test.cjs && node ../tests/gait_workspace.test.cjs && node ../tests/workspace_controls.test.cjs && node ../tests/health-dashboard.test.mjs",
-    "test:browser": "node ../tests/workspace_browser_smoke.cjs && node tests/web-browser.test.mjs"
+    "test:logic": "node ../tests/agent_composer.test.cjs && node ../tests/gait_workspace.test.cjs && node ../tests/workspace_controls.test.cjs && node ../tests/reader_consistency.test.cjs && node ../tests/health-dashboard.test.mjs",
+    "test:browser": "node ../tests/workspace_browser_smoke.cjs && node tests/web-browser.test.mjs && node tests/scope-browser.test.mjs && node ../tests/followup_browser.test.cjs && node ../tests/reader_flow_browser.cjs && node ../tests/gait_studio_browser.cjs && node ../tests/entry_browser.cjs"
   },
   "dependencies": {
     "echarts": "6.1.0",

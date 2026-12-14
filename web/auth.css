@@ -1,70 +1,33 @@
-/* Login and register pages. Colours come from theme.css tokens. */
-* { box-sizing: border-box; }
-body.auth-page { margin: 0; min-height: 100vh; background: var(--si-surface); color: var(--si-text); font: 14px/1.6 var(--si-font); -webkit-font-smoothing: antialiased; }
-.auth-page a { color: inherit; text-decoration: none; }
-.auth-page h1, .auth-page h2, .auth-page p { margin: 0; }
-
-.auth { display: grid; grid-template-columns: minmax(0, 1fr) minmax(420px, 560px); min-height: 100vh; }
-
-.auth-story { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 32px; padding: 40px 56px; overflow: hidden; background: linear-gradient(160deg, #F1EDFF 0%, #E6DEFF 100%); }
-[data-theme="dark"] .auth-story { background: linear-gradient(160deg, #17132A 0%, #0E0C18 100%); }
-.auth-story::after { content: ""; position: absolute; right: -180px; bottom: -220px; width: 640px; height: 640px; border-radius: 50%; background: radial-gradient(closest-side, rgb(123 79 242 / .28), transparent); pointer-events: none; }
-.auth-logo { display: block; width: auto; height: 52px; }
-.auth-story-body { position: relative; z-index: 1; }
-.auth-story h1 { max-width: 520px; font-size: clamp(28px, 3vw, 38px); line-height: 1.3; font-weight: 700; letter-spacing: 0; }
-.auth-points { display: grid; gap: 14px; max-width: 440px; margin: 28px 0 0; padding: 0; list-style: none; }
-.auth-points li { display: grid; grid-template-columns: 32px 1fr; gap: 12px; align-items: start; color: var(--si-text-2); font-size: 15px; line-height: 1.7; }
-.auth-points b { display: block; color: var(--si-text); }
-.auth-points .tile { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: rgb(var(--si-surface-rgb) / .7); color: var(--si-accent); }
-.auth-points svg, .auth-icon { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
-.auth-legal { position: relative; z-index: 1; color: var(--si-muted); font-size: 12px; }
-
-.auth-panel { display: grid; grid-template-rows: auto 1fr; padding: 24px 40px; background: var(--si-surface); }
-.auth-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.auth-card { align-self: center; justify-self: center; display: grid; gap: 16px; width: min(380px, 100%); padding: 24px 0; }
-.auth-card h2 { font-size: 28px; font-weight: 700; letter-spacing: 0; }
-.auth-sub { margin-top: 6px !important; color: var(--si-muted); font-size: 14px; }
-.auth-field { display: grid; gap: 6px; }
-.auth-field label { color: var(--si-text-2); font-size: 13px; font-weight: 550; }
-.auth-field input { width: 100%; height: 44px; padding: 0 12px; border: 1px solid var(--si-line-strong); border-radius: 12px; outline: 0; background: var(--si-surface); color: var(--si-text); font: inherit; transition: border-color .18s, box-shadow .18s; }
-.auth-field input::placeholder { color: var(--si-faint); }
-.auth-field input:focus { border-color: var(--si-primary); box-shadow: var(--si-focus); }
-.auth-password { position: relative; }
-.auth-password input { padding-right: 44px; }
-.auth-password button { position: absolute; top: 50%; right: 6px; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--si-muted); cursor: pointer; transform: translateY(-50%); }
-.auth-password button:hover { color: var(--si-text); background: var(--si-surface-2); }
-.auth-submit { width: 100%; min-height: 46px; margin-top: 4px; border-radius: 14px; font-size: 15px; }
-.auth-submit:disabled { cursor: wait; }
-.auth-message { min-height: 18px; margin: 0 !important; color: var(--si-muted); font-size: 13px; }
-.auth-message:empty { min-height: 0; }
-.auth-message.error { color: var(--si-danger); }
-.auth-footnote { color: var(--si-muted); font-size: 13px; text-align: center; }
-.auth-footnote a { color: var(--si-accent); font-weight: 600; }
-.auth-local { display: flex; align-items: center; justify-content: center; gap: 6px; color: var(--si-muted); font-size: 12px; }
-
-.auth-choices { display: grid; gap: 8px; }
-.auth-choices[hidden] { display: none; }
-.auth-choices::before { content: "已记住的账号"; color: var(--si-muted); font-size: 12px; font-weight: 550; }
-.account-choice { display: grid; grid-template-columns: 34px 1fr auto; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; border: 1px solid var(--si-line); border-radius: 14px; background: var(--si-surface-2); color: var(--si-text); font: inherit; text-align: left; cursor: pointer; transition: border-color .18s, background-color .18s; }
-.account-choice:hover { border-color: var(--si-primary-line); background: var(--si-primary-soft); }
-.account-choice-avatar { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; }
-.auth-avatar-fallback { display: grid; place-items: center; border-radius: 50%; color: #fff; background: var(--si-brand-gradient); font-size: 13px; font-weight: 650; }
-.account-choice span { display: grid; gap: 1px; }
-.account-choice strong { font-size: 14px; }
-.account-choice small { color: var(--si-muted); font-size: 12px; }
-.account-choice i { color: var(--si-muted); font-size: 11px; }
-
-.avatar-upload { display: grid; justify-items: center; gap: 10px; }
-.avatar-picker { position: relative; display: grid; place-items: center; width: 88px; height: 88px; overflow: hidden; border: 1.5px dashed var(--si-primary-line); border-radius: 50%; background: var(--si-primary-soft); cursor: pointer; transition: border-color .18s; }
-.avatar-picker:hover { border-color: var(--si-primary); }
-.avatar-picker input { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; opacity: 0; }
-.avatar-picker img { width: 100%; height: 100%; object-fit: cover; }
-.avatar-picker span { display: grid; justify-items: center; gap: 4px; color: var(--si-accent); font-size: 12px; font-weight: 600; }
-.avatar-picker i { font-size: 18px; }
-.avatar-upload small { color: var(--si-muted); font-size: 12px; }
-
-@media (max-width: 900px) {
-    .auth { grid-template-columns: 1fr; }
-    .auth-story { display: none; }
-    .auth-panel { min-height: 100vh; padding: 16px 20px; }
-}
+/* Both steps use the same visual hierarchy, with the real account form kept in the DOM. */
+.auth-page .welcome{background:var(--site-paper)}
+.auth-page .launch[hidden]{display:none}
+.auth-page .site-end{width:100%}
+.auth-page .site-tail button{min-height:42px;color:var(--blue)}
+.auth-card.launch{padding-block:clamp(26px,6vh,71px)}
+.auth-card.launch h1{font-size:2.04rem;margin-top:14px}
+.auth-card.launch>.auth-sub{font-size:1rem}
+.auth-fields,.auth-field,.auth-choices{display:grid;width:100%;text-align:left}
+.auth-fields{margin-top:24px;gap:15px}
+.auth-field{gap:6px}
+.auth-field label{font-size:.915rem;font-weight:550}
+.auth-field input{appearance:none;width:100%;height:50px;padding:0 15px;color:var(--text);font-size:1rem;border:1px solid var(--line);border-radius:14px;background:var(--subpaper)}
+.auth-field input:focus-visible{outline-offset:1px}
+.auth-password{position:relative}
+.auth-password input{padding-right:49px}
+.auth-password button{position:absolute;right:0;top:0;height:100%;width:47px;display:grid;place-items:center;color:var(--muted)}
+.auth-icon{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7}
+.auth-password [aria-pressed=true]{color:var(--blue)}
+.auth-choices{max-height:168px;overflow:auto;border-radius:15px;margin-top:18px;background:var(--floor);padding:4px}
+.auth-message{color:var(--muted);font-size:.905rem;overflow-wrap:anywhere}
+.auth-message:empty{display:none}
+.auth-message.error{color:var(--pink)}
+.auth-submit{margin-top:8px}
+.auth-options{margin-top:10px;gap:28px;color:var(--blue);font-size:.92rem}
+.auth-options a{display:grid;align-items:center;min-height:44px}
+.avatar-upload{display:flex;align-items:center;gap:16px;color:var(--muted)}
+.avatar-picker{position:relative;display:grid;place-items:center;flex:none;width:74px;height:74px;border-radius:50%;background:var(--wash);color:var(--blue)}
+.avatar-picker:focus-within{outline:3px solid var(--sky)}
+.avatar-picker img{position:absolute;border-radius:50%;width:100%;height:100%;object-fit:cover}
+.avatar-picker input{width:100%;height:100%;position:absolute;inset:0;cursor:pointer;opacity:0}
+#avatar-placeholder{display:grid;gap:3px;font-size:.78rem;text-align:center}
+@media(max-width:420px){.auth-card.launch h1{font-size:1.78rem}.auth-page .launch img.brand-mark{width:49px;height:49px}}

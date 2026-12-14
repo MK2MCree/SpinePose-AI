@@ -193,7 +193,10 @@ class UserStore:
         if not user_id or not re.fullmatch(r"[0-9a-f]{32}", user_id):
             return None
         with self._connect() as connection:
-            row = connection.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+            row = connection.execute(
+                "SELECT id, username, created_at, length(avatar_data)>0 AS avatar_data FROM users WHERE id = ?",
+                (user_id,),
+            ).fetchone()
         return self._profile(row) if row else None
 
     def get_avatar(self, user_id: str) -> Optional[tuple[bytes, str]]:

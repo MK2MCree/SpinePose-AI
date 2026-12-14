@@ -340,6 +340,16 @@
     if (displayedSaved) savedAction.textContent = event.type === 'photo_saved' ? '导入这张体表影像' : '导入这段步态视频';
     eventTimer = setTimeout(announceNext, 600);
   }
+  // The Bluetooth monitor renders the board's elapsed time, never a local countdown.
+  function showRemoteTime(state) {
+    if (!preview) return;
+    const recording = state?.recording === 'recording';
+    const seconds = recording && Number.isFinite(state.elapsedSeconds) ? Math.max(0, Math.floor(state.elapsedSeconds)) : 0;
+    const indicator = document.getElementById('recordIndicator');
+    const timer = document.getElementById('recordTime');
+    if (indicator) indicator.hidden = !recording;
+    if (timer) timer.textContent = !state ? '—:—' : '00:' + String(seconds).padStart(2, '0');
+  }
   async function poll() {
     clearTimeout(pollId);
     if (document.hidden || polling) return;
@@ -362,13 +372,14 @@
         displayedSaved = null; savedAction.hidden = true; lastMessage = ''; expires = 0;
       }
       boot = state.boot; seq = state.seq;
+      showRemoteTime(state);
       let ongoing = '';
       if (state.recording === 'recording') ongoing = '手机遥控录像中 · ' + Math.floor(state.elapsedSeconds || 0) + ' 秒';
       if (state.recording === 'preparing') ongoing = notices.record_preparing;
       if (state.recording === 'processing') ongoing = notices.record_processing;
       const text = (eventTimer !== null && lastMessage) || ongoing || (performance.now() < expires ? lastMessage : '');
       if (status.textContent !== text) status.textContent = text;
-    } catch { status.textContent = '遥控状态暂不可用'; }
+    } catch { showRemoteTime(null); status.textContent = '遥控状态暂不可用'; }
     finally { polling = false; if (!document.hidden) pollId = setTimeout(poll, 1000); }
   }
   function mount() {

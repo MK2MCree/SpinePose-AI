@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from fastapi import FastAPI, File, UploadFile, Form, Request
+from starlette.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse, FileResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
@@ -30,6 +31,7 @@ from model import SpineModel
 from pseudoct_generator import PseudoCTGenerator
 from ai_report_service import DeepSeekReportService
 from mindspine.config import load_settings
+from mindspine.measurement_policy import measurements
 from mindspine.auth_sessions import AuthSessions
 from mindspine.gait import GaitService, GaitError
 from mindspine.gait_api import create_router as create_gait_router
@@ -146,9 +148,14 @@ def structured_legacy_case_facts(user_id: str, _case_id: str) -> dict:
     result or exporting private raw data to an external model.
     """
 
-    spine_agent_store.get_case(user_id, _case_id)
-    legacy_case = personal_case_store.get_case(user_id, limit=24, case_id=_case_id,
-        include_unassigned=spine_agent_store.is_legacy_case(user_id, _case_id))
+    case = spine_agent_store.get_case(user_id, _case_id)
+    if case["role"] == "researcher":
+        raise SpineAgentPermissionError("研究角色只能读取授权统计")
+    owner = case["owner_user_id"]
+    rows = personal_case_store.list_entries(owner, limit=24, case_id=_case_id,
+        include_unassigned=spine_agent_store.is_legacy_case(owner, _case_id))
+    if spine_agent_store.get_case(user_id, _case_id)["role"] != case["role"]:
+        raise SpineAgentPermissionError("协作权限已改变，请重试")
     labels = {"dr": "既有 DR / X 光链路", "rgb": "既有体表 RGB 链路", "video": "视频素材", "clinical": "人工临床记录", "checkin": "状态打卡"}
     metric_labels = {
         "LL": "LL", "SS": "SS", "SSA": "SS/SA", "LCA": "LCA", "HARRISON_A": "LCA", "LCI": "LCI",
@@ -156,21 +163,14 @@ def structured_legacy_case_facts(user_id: str, _case_id: str) -> dict:
     }
     facts = []
     modalities = []
-    for entry in legacy_case.get("entries", [])[:12]:
+    for entry in rows[:12]:
         kind = str(entry.get("kind") or "")
         if kind not in labels:
             continue
-        payload = entry.get("payload") if isinstance(entry.get("payload"), dict) else {}
         values = {}
-        angles = payload.get("angles") if isinstance(payload.get("angles"), dict) else {}
-        for key, label in metric_labels.items():
-            candidate = angles.get(key) if key in angles else payload.get(key)
-            try:
-                number = float(candidate)
-            except (TypeError, ValueError):
-                continue
-            if math.isfinite(number) and -10000 <= number <= 10000:
-                values[label] = round(number, 2)
+        for key, _, number, unit in measurements(entry):
+            if key in metric_labels and unit != "rad":
+                values[metric_labels[key]] = round(number, 2)
         facts.append({
             "source": labels[kind],
             "kind": kind,
@@ -252,7 +252,14 @@ async def isolate_browser_session(request: Request, call_next):
     if path == "/index1.html":
         return RedirectResponse(url="/", status_code=308)
 
-    user = get_authenticated_user(request)
+    # Public immutable assets require neither session lookup nor model state.
+    # Protected API, temporary files and generated files always take the full path.
+    if request.method in {"GET", "HEAD"} and not protected_path and (
+        path.startswith(("/assets/", "/vendor/", "/brand/", "/dashboard/"))
+        or (path.count("/") == 1 and path.endswith((".js", ".css", ".ico", ".woff2")))
+    ):
+        return browser_headers(await call_next(request), request_id, path)
+    user = await run_in_threadpool(get_authenticated_user, request)
     request.state.user = user
     public_api = path in PUBLIC_API_PATHS or path.startswith("/api/auth/avatar/")
     if path == "/workspace1.html" and user is not None:
@@ -288,6 +295,12 @@ async def isolate_browser_session(request: Request, call_next):
             path="/",
         )
 
+    if time.time() - LAST_SESSION_CLEANUP_AT >= 300:
+        await run_in_threadpool(maybe_cleanup_expired_sessions)
+    return browser_headers(response, request_id, path)
+
+
+def browser_headers(response, request_id, path):
     response.headers["X-Request-ID"] = request_id
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
@@ -301,7 +314,6 @@ async def isolate_browser_session(request: Request, call_next):
         response.headers["Cache-Control"] = "no-store, max-age=0"
     if SETTINGS.production:
         response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
-    maybe_cleanup_expired_sessions()
     return response
 
 
@@ -555,7 +567,7 @@ def has_valid_xray_detection(result) -> bool:
         return True
 
 
-def predict_xray_candidate(image_bgr, scale: float, conf: float, measurement_overlay: bool = True):
+def predict_xray_candidate(image_bgr, scale: Optional[float], conf: float, measurement_overlay: bool = True):
     source = ensure_bgr_image(image_bgr)
     with MODEL_INFERENCE_LOCK:
         results = model.model_xray.predict(
@@ -866,7 +878,29 @@ def load_image_into_xray_state(file_path: str, default_scale: float = 1.5):
     }
 
 
-def run_current_xray_inference(scale: float, measurement_overlay: bool = True):
+def run_direct_xray(scale: float, *, derived: bool = False):
+    from mindspine.direct_scale import direct_scale, finalize_scale
+    # A failed repeat must not leave the prior PDF eligible for download.
+    model.current_angles = None
+    model.current_slip_list = []
+    model.cv_image_result = None
+    model.current_calibration = None
+    calibration = direct_scale(
+        model.image_path, getattr(model.raw_pixel_array, "shape", None),
+        model.current_cv_img.shape[:2], scale, derived=derived,
+    )
+    result = run_current_xray_inference(calibration["pixels_per_mm"])
+    calibration = finalize_scale(calibration, result)
+    if not calibration["calibrated"]:
+        result["angles"]["LCI"] = None
+        result["slips"] = []
+        model.current_slip_list = []
+        result["message"] += " " + calibration["reason"] + "，不提供毫米距离。"
+    result["calibration"] = model.current_calibration = calibration
+    return result
+
+
+def run_current_xray_inference(scale: Optional[float], measurement_overlay: bool = True):
     if model.model_xray is None:
         raise RuntimeError("X 光模型未加载")
     if model.current_cv_img is None:
@@ -897,7 +931,7 @@ def run_current_xray_inference(scale: float, measurement_overlay: bool = True):
         fallback_success = None
 
         for candidate in candidates:
-            candidate_result = predict_xray_candidate(candidate["image"], scale, conf=candidate["conf"], measurement_overlay=measurement_overlay)
+            candidate_result = predict_xray_candidate(candidate["image"], None, conf=candidate["conf"], measurement_overlay=measurement_overlay)
             if candidate_result["detected"]:
                 fallback_success = (candidate, candidate_result)
                 break
@@ -1471,22 +1505,25 @@ def run_xray(req: XrayRequest):
     try:
         if not math.isfinite(req.scale) or not 0.1 <= req.scale <= 10.0:
             return JSONResponse(status_code=400, content={"code": 400, "message": "比例尺必须在 0.1 到 10.0 之间"})
-        case_registry.select_case(req.id)
-        result = run_current_xray_inference(req.scale)
-        return JSONResponse(
-            {
-                "code": 200,
-                "main_img_b64": cv2_to_base64(result["annotated"]),
-                "sub_img_b64": cv2_to_base64(result["source"]),
-                "angles": result["angles"],
-                "slips": result["slips"],
-                "detected": result["detected"],
-                "was_flipped": result["was_flipped"],
-                "orientation_label": result["orientation_label"],
-                "message": result["message"],
-                "pipeline_label": result["pipeline_label"],
-            }
-        )
+        with case_registry.locked_case(req.id):
+            if model.current_mode != "xray":
+                return JSONResponse(status_code=409, content={"code": 409, "message": "影像类型与操作不匹配，请重新选择资料"})
+            result = run_direct_xray(req.scale)
+            return JSONResponse(
+                {
+                    "code": 200,
+                    "main_img_b64": cv2_to_base64(result["annotated"]),
+                    "sub_img_b64": cv2_to_base64(result["source"]),
+                    "angles": result["angles"],
+                    "slips": result["slips"],
+                    "detected": result["detected"],
+                    "was_flipped": result["was_flipped"],
+                    "orientation_label": result["orientation_label"],
+                    "message": result["message"],
+                    "pipeline_label": result["pipeline_label"],
+                    "calibration": result["calibration"],
+                }
+            )
     except KeyError:
         return JSONResponse(status_code=404, content={"code": 404, "message": "病例不存在或不属于当前会话"})
     except Exception:
@@ -1501,31 +1538,33 @@ class RgbRequest(BaseModel):
 @app.post("/api/rgb")
 def run_rgb(req: RgbRequest):
     try:
-        case_registry.select_case(req.id)
-        if model.model_rgb is None:
-            return JSONResponse(status_code=503, content={"code": 503, "message": "RGB 模型未加载"})
-        if model.current_cv_img is None:
-            return JSONResponse(status_code=409, content={"code": 409, "message": "请先上传 RGB 图像"})
+        with case_registry.locked_case(req.id):
+            if model.current_mode != "rgb":
+                return JSONResponse(status_code=409, content={"code": 409, "message": "影像类型与操作不匹配，请重新选择资料"})
+            if model.model_rgb is None:
+                return JSONResponse(status_code=503, content={"code": 503, "message": "RGB 模型未加载"})
+            if model.current_cv_img is None:
+                return JSONResponse(status_code=409, content={"code": 409, "message": "请先上传 RGB 图像"})
 
-        img = ensure_bgr_image(model.current_cv_img.copy())
-        detect_info = detect_rgb_region(img)
+            img = ensure_bgr_image(model.current_cv_img.copy())
+            detect_info = detect_rgb_region(img)
 
-        model.cv_image_result = detect_info["detected_image"]
-        model.current_main_img = detect_info["detected_image"]
-        model.current_sub_img = model.current_cv_img
-        model.last_bbox = tuple(detect_info["best_box"]) if detect_info["best_box"] else None
+            model.cv_image_result = detect_info["detected_image"]
+            model.current_main_img = detect_info["detected_image"]
+            model.current_sub_img = model.current_cv_img
+            model.last_bbox = tuple(detect_info["best_box"]) if detect_info["best_box"] else None
 
-        return JSONResponse(
-            {
-                "code": 200,
-                "main_img_b64": cv2_to_base64(model.current_main_img),
-                "sub_img_b64": cv2_to_base64(model.current_sub_img),
-                "rgb_metrics": {
-                    "conf": detect_info["confidence"],
-                    "box": detect_info["best_box"],
-                } if detect_info["best_box"] else None,
-            }
-        )
+            return JSONResponse(
+                {
+                    "code": 200,
+                    "main_img_b64": cv2_to_base64(model.current_main_img),
+                    "sub_img_b64": cv2_to_base64(model.current_sub_img),
+                    "rgb_metrics": {
+                        "conf": detect_info["confidence"],
+                        "box": detect_info["best_box"],
+                    } if detect_info["best_box"] else None,
+                }
+            )
     except KeyError:
         return JSONResponse(status_code=404, content={"code": 404, "message": "病例不存在或不属于当前会话"})
     except Exception:
@@ -1542,11 +1581,17 @@ class WindowingRequest(BaseModel):
 @app.post("/api/windowing")
 def apply_windowing(req: WindowingRequest):
     try:
-        case_registry.select_case(req.id)
-        if not math.isfinite(req.wl) or not math.isfinite(req.ww) or req.ww <= 0:
-            return JSONResponse(status_code=400, content={"code": 400, "message": "窗宽窗位参数无效"})
-        model.update_windowing(req.wl, req.ww)
-        return {"code": 200, "main_img_b64": cv2_to_base64(model.current_main_img)}
+        with case_registry.locked_case(req.id):
+            if model.current_mode != "xray":
+                return JSONResponse(status_code=409, content={"code": 409, "message": "影像类型与操作不匹配，请重新选择资料"})
+            if model.raw_pixel_array is None:
+                return JSONResponse(status_code=409, content={"code": 409, "message": "当前资料不支持窗宽窗位调整"})
+            if not math.isfinite(req.wl) or not math.isfinite(req.ww) or req.ww <= 0:
+                return JSONResponse(status_code=400, content={"code": 400, "message": "窗宽窗位参数无效"})
+            model.update_windowing(req.wl, req.ww)
+            model.current_angles = None
+            model.current_slip_list = []
+            return {"code": 200, "main_img_b64": cv2_to_base64(model.current_main_img)}
     except KeyError:
         return JSONResponse(status_code=404, content={"code": 404, "message": "病例不存在或不属于当前会话"})
 
@@ -1558,15 +1603,17 @@ class CaseActionRequest(BaseModel):
 @app.post("/api/crop")
 def crop_image(req: Optional[CaseActionRequest] = None):
     try:
-        case_registry.select_case(req.id if req else None)
-        if model.last_bbox:
-            model.crop_rgb_image()
-            return {
-                "code": 200,
-                "main_img_b64": cv2_to_base64(model.current_main_img),
-                "sub_img_b64": cv2_to_base64(model.current_sub_img),
-            }
-        return JSONResponse(status_code=409, content={"code": 400, "message": "当前没有可裁剪区域"})
+        with case_registry.locked_case(req.id if req else None):
+            if model.current_mode != "rgb":
+                return JSONResponse(status_code=409, content={"code": 409, "message": "影像类型与操作不匹配，请重新选择资料"})
+            if model.last_bbox:
+                model.crop_rgb_image()
+                return {
+                    "code": 200,
+                    "main_img_b64": cv2_to_base64(model.current_main_img),
+                    "sub_img_b64": cv2_to_base64(model.current_sub_img),
+                }
+            return JSONResponse(status_code=409, content={"code": 400, "message": "当前没有可裁剪区域"})
     except KeyError:
         return JSONResponse(status_code=404, content={"code": 404, "message": "病例不存在或不属于当前会话"})
 
@@ -1579,10 +1626,15 @@ def get_report_ai_status():
 @app.get("/api/export_pdf")
 def export_pdf(audience: str = "doctor", use_ai: int = 0, id: Optional[str] = None):
     try:
-        case_registry.select_case(id)
+        with case_registry.locked_case(id):
+            if model.current_mode != "xray" or model.current_angles is None or model.cv_image_result is None:
+                return JSONResponse(status_code=409, content={"code": 409, "message": "请先对当前影像完成测算"})
+            return _export_current_pdf(audience, use_ai)
     except KeyError:
         return JSONResponse(status_code=404, content={"code": 404, "message": "病例不存在或不属于当前会话"})
 
+
+def _export_current_pdf(audience: str, use_ai: int):
     audience = (audience or "doctor").strip().lower()
     if audience not in ("doctor", "personal"):
         audience = "doctor"
@@ -1591,6 +1643,8 @@ def export_pdf(audience: str = "doctor", use_ai: int = 0, id: Optional[str] = No
     ai_sections = None
 
     if audience == "personal" and use_ai == 1:
+        if not (model.current_calibration or {}).get("calibrated"):
+            return JSONResponse(status_code=409, content={"code": 409, "message": "未核对物理尺度，请关闭外部解读后下载本地报告"})
         ai_sections = ai_report_service.generate_personal_sections(build_report_ai_context())
 
     if audience == "doctor":
@@ -1759,7 +1813,7 @@ def pseudoct_loop_to_xray(req: PseudoCTLoopRequest):
         case_registry.create_case(image_id)
         model.case_id = image_id
         load_image_into_xray_state(generated_path, req.scale)
-        result = run_current_xray_inference(req.scale)
+        result = run_direct_xray(req.scale, derived=True)
 
         return JSONResponse(
             {
@@ -1777,6 +1831,7 @@ def pseudoct_loop_to_xray(req: PseudoCTLoopRequest):
                 "orientation_label": result["orientation_label"],
                 "message": result["message"],
                 "pipeline_label": result["pipeline_label"],
+                "calibration": result["calibration"],
             }
         )
     except PermissionError:
@@ -2102,16 +2157,29 @@ def current_personal_case_user(request: Request) -> UserProfile:
 @app.get("/api/personal-case")
 def get_personal_case(request: Request, limit: int = 120, case_id: Optional[str] = None):
     user = current_personal_case_user(request)
-    if case_id:
-        try: spine_agent_store.get_case(user.user_id, case_id)
-        except (SpineAgentValidationError, SpineAgentPermissionError) as error: return spine_agent_error_response(error)
-    data = personal_case_store.get_case(
-        user.user_id,
-        default_name=user.username,
-        limit=max(1, min(limit, 500)),
-        case_id=case_id,
-        include_unassigned=bool(case_id and spine_agent_store.is_legacy_case(user.user_id, case_id)),
-    )
+    limit = max(1, min(limit, 500))
+    if not case_id:
+        data = personal_case_store.get_case(user.user_id, default_name=user.username, limit=limit)
+    else:
+        try:
+            case = spine_agent_store.get_case(user.user_id, case_id)
+            if case["role"] == "researcher":
+                raise SpineAgentPermissionError("研究视图请使用病例统计接口")
+            owner = case["owner_user_id"]
+            legacy = spine_agent_store.is_legacy_case(owner, case_id)
+            if owner == user.user_id:
+                data = personal_case_store.get_case(owner, user.username, limit, case_id=case_id, include_unassigned=legacy)
+            else:
+                entries = personal_case_store.list_entries(owner, limit, case_id=case_id, include_unassigned=legacy)
+                data = {"profile": {}, "entries": entries, "overview": personal_case_store._overview(entries),
+                        "trends": personal_case_store._trends(entries)}
+            data["role"] = case["role"]
+            data["case_id"] = case_id
+            data["case_title"] = case["title"]
+            if spine_agent_store.get_case(user.user_id, case_id)["role"] != case["role"]:
+                raise SpineAgentPermissionError("协作权限已改变，请重新加载")
+        except (SpineAgentValidationError, SpineAgentPermissionError) as error:
+            return spine_agent_error_response(error)
     return {"code": 200, "case": data}
 
 
@@ -2119,7 +2187,7 @@ def get_personal_case(request: Request, limit: int = 120, case_id: Optional[str]
 def update_personal_case_profile(request: Request, payload: PersonalCaseProfileRequest):
     user = current_personal_case_user(request)
     try:
-        profile = personal_case_store.update_profile(user.user_id, payload.dict())
+        profile = personal_case_store.update_profile(user.user_id, payload.model_dump())
     except PersonalCaseValidationError as error:
         return JSONResponse(status_code=400, content={"code": 400, "message": str(error)})
     return {"code": 200, "profile": profile.as_dict()}
@@ -2130,8 +2198,10 @@ def create_personal_case_entry(request: Request, payload: PersonalCaseEntryReque
     user = current_personal_case_user(request)
     try:
         case_id = payload.case_id or spine_agent_store.ensure_default_case(user.user_id)['id']
-        spine_agent_store.require_write(user.user_id, case_id)
-        entry = personal_case_store.create_entry(user.user_id, {**payload.dict(), 'case_id': case_id})
+        with spine_agent_store.ledger_write(user.user_id, case_id) as owner:
+            entry = personal_case_store.create_entry(
+                owner, {**payload.model_dump(), "case_id": case_id}, recorded_by=user.user_id,
+            )
     except (SpineAgentValidationError, SpineAgentPermissionError) as error:
         return spine_agent_error_response(error)
     except PersonalCaseValidationError as error:
@@ -2198,7 +2268,10 @@ def spine_agent_error_response(error: Exception) -> JSONResponse:
 
 def spine_case_workspace_payload(user: UserProfile, case_id: str) -> dict:
     case = spine_agent_store.get_case(user.user_id, case_id)
-    insights = case_insights.get(user.user_id, case_id)
+    snapshot = case_insights.read(user.user_id, case_id)
+    insights = snapshot.payload
+    if case["role"] != insights["case"]["role"]:
+        raise SpineAgentPermissionError("协作权限已改变，请重新加载")
     if case['role'] == 'researcher':
         # Research access exposes only the whitelisted aggregate projection, not
         # owner identifiers, chat text, filenames, questionnaire answers or files.
@@ -2213,14 +2286,14 @@ def spine_case_workspace_payload(user: UserProfile, case_id: str) -> dict:
     # The legacy case store remains the source of truth for previous entries;
     # exposing it here performs a non-destructive compatibility migration.
     owner_id = workspace['case']['owner_user_id']
-    legacy_case = personal_case_store.get_case(owner_id, limit=120,
+    entries = personal_case_store.list_entries(owner_id, limit=120,
         case_id=case_id, include_unassigned=spine_agent_store.is_legacy_case(owner_id, case_id))
-    workspace["legacy_timeline"] = legacy_case["entries"]
-    workspace["legacy_overview"] = legacy_case["overview"]
-    workspace['gait_jobs'] = gait_service.list(owner_id, case_id)
+    workspace["legacy_timeline"] = entries
+    workspace["legacy_overview"] = personal_case_store._overview(entries)
+    workspace['gait_jobs'] = snapshot.gait_jobs[:50]
     workspace['knowledge'] = knowledge_index.stats()
     workspace['report_url'] = f'/api/cases/{case_id}/report.pdf'
-    workspace['agent_tool_runs'] = agent_tool_service.list(owner_id, case_id)
+    workspace['agent_tool_runs'] = snapshot.tool_runs
     for action in workspace.get('actions', []):
         linked = action.get('result', {}).get('gait_job_id')
         if linked:
@@ -2418,9 +2491,9 @@ def export_comprehensive_report(request: Request, case_id: str):
             report = selected
             try: sheet = gait_service.artifact(user.user_id, selected['job_id'], 'contact_sheet.jpg')
             except GaitError: pass
-        personal = personal_case_store.get_case(workspace['case']['owner_user_id'])
+        profile = personal_case_store.profile_snapshot(workspace['case']['owner_user_id'])
         pdf = build_case_pdf(workspace['case'], workspace.get('questionnaire'), report,
-            profile=personal.get('profile'), legacy_entries=workspace.get('legacy_timeline'),
+            profile=profile, legacy_entries=workspace.get('legacy_timeline'),
             review=selected.get('review', {}) if selected else {}, contact_sheet=sheet)
         return Response(pdf, media_type='application/pdf', headers={'Content-Disposition': f'inline; filename="SpineInsight-{case_id[:12]}.pdf"', 'Cache-Control':'private, no-store'})
     except (SpineAgentValidationError, SpineAgentPermissionError) as error:
@@ -2431,7 +2504,7 @@ from mindspine.report_api import create_router as create_report_router
 app.include_router(create_report_router(
     root=SETTINGS.data_dir / 'case_reports', store=spine_agent_store,
     current_user=current_spine_agent_user, workspace_provider=spine_case_workspace_payload,
-    profile_provider=lambda case: personal_case_store.get_case(case['owner_user_id']).get('profile', {}),
+    profile_provider=lambda case: personal_case_store.profile_snapshot(case['owner_user_id']),
 ))
 
 
@@ -2536,7 +2609,7 @@ def execute_agent_plugin(owner, case_id, run_id, step, attachment, input_path, o
                         calibration = calibration_for_image(input_path, model.current_cv_img.shape[:2])
                         if calibration['resample_size']:
                             model.current_cv_img = cv2.resize(model.current_cv_img, tuple(calibration['resample_size']), interpolation=cv2.INTER_LINEAR)
-                        result = run_current_xray_inference(calibration['pixels_per_mm'] or 1.0, measurement_overlay=False)
+                        result = run_current_xray_inference(calibration['pixels_per_mm'], measurement_overlay=False)
                         # Legacy fallback adapters rescale the input canvas. Their
                         # physical scale is not propagated, so retain angles only.
                         calibrated = calibration['calibrated'] and result['pipeline_label'] == '标准X光直测'
@@ -2590,9 +2663,14 @@ def archive_agent_plugin_result(owner, case_id, run_id, attachment, card):
         payload['gait_job_id'] = card['gait_job_id']
         # Large video details remain in the dedicated gait report, not the legacy ledger.
         payload['metrics'] = {}
-    entry = personal_case_store.create_entry(owner, {
-        'case_id': case_id, 'kind': kind, 'status': 'completed' if card['status'] == 'completed' else 'no_measurement',
-        'title': card['title'], 'summary': card['summary'][:600], 'source_filename': attachment['filename'], 'payload': payload})
+    # Agent artifacts remain actor-owned. Archive the shared measurement, not an inaccessible file URL.
+    with spine_agent_store.ledger_write(owner, case_id) as ledger_owner:
+        if ledger_owner != owner:
+            payload.pop('media', None)
+        entry = personal_case_store.create_entry(ledger_owner, {
+            'case_id': case_id, 'kind': kind, 'status': 'completed' if card['status'] == 'completed' else 'no_measurement',
+            'title': card['title'], 'summary': card['summary'][:600], 'source_filename': attachment['filename'],
+            'payload': payload}, recorded_by=owner)
     return entry['id']
 
 

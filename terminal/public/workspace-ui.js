@@ -252,6 +252,14 @@
     // In particular, do not touch login/register or shared authentication UI.
     if (!document.body?.classList.contains('terminal-refined')) return;
     try {
+      // The native responsive workspaces already support touch. Keep the
+      // capture/file receivers in place, and preserve the older PC fallback.
+      if (byId('chrome') && byId('content')) {
+        if (location.pathname === '/gait-workspace.html' && !byId('gait-dropzone')) throw new Error('Gait import unavailable');
+        if (location.pathname === '/personal-workspace.html' && !byId('rgb-dropzone')) throw new Error('Image import unavailable');
+        window.SpineTerminalBoot?.ready('workspace');
+        return;
+      }
       if (location.pathname === '/gait-workspace.html' && !refineGait()) throw new Error('Gait workspace layout unavailable');
       if (location.pathname === '/personal-workspace.html' && !refinePersonal()) throw new Error('Image workspace layout unavailable');
       window.SpineTerminalBoot?.ready('workspace');

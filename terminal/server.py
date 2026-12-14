@@ -754,7 +754,10 @@ class Handler(BaseHTTPRequestHandler):
             if (not isinstance(spelling, str) or not re.fullmatch("[a-z']{0,64}", spelling)
                     or not isinstance(context, str) or not re.fullmatch(r'[\u3400-\u9fff]{0,16}', context)):
                 raise TerminalError(400, 'invalid_ime_input')
-            from wowtype_ime import lookup
+            if __package__:
+                from .wowtype_ime import lookup
+            else:
+                from wowtype_ime import lookup
             try:
                 self.reply(200, {'engine': 'WowType', 'candidates': lookup(spelling, context)})
             except (OSError, RuntimeError):

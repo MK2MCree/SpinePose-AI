@@ -15,6 +15,16 @@ for (const name of [
   "android-privacy.html",
   "theme.css",
   "theme.js",
+  "foundation.css",
+  "shell.js",
+  "followup-ui.css",
+  "followup-records.js",
+  "health-home.css",
+  "personal-case.css",
+  "gait-workspace.css",
+  "reader-work.css",
+  "reader-work.js",
+  "reader-personal.css",
   "tailwind-theme.js",
   "home.css",
   "auth-ui.js",
@@ -79,6 +89,9 @@ await cp(join(webRoot, "vendor"), join(publicRoot, "vendor"), { recursive: true 
 
 // Keep the product film and its actual-frame poster available on both frontends.
 await cp(join(webRoot, "assets", "product-film"), join(publicRoot, "assets", "product-film"), { recursive: true });
+
+// Product screenshots are static examples. No account or case endpoint is queried.
+await cp(join(webRoot, "assets", "interface"), join(publicRoot, "assets", "interface"), { recursive: true });
 
 // Home hero artwork (line mask derived from the original spine background).
 await copyFile(join(webRoot, "assets", "hero-spine.webp"), join(publicRoot, "assets", "hero-spine.webp"));

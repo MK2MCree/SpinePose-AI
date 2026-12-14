@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 import importlib.util
 import io
+from .measurement_policy import measurements
 import os
 import re
 import sys
@@ -193,7 +194,18 @@ def _facts(workspace: dict, profile: dict, options: dict) -> list[tuple[str, lis
             payload = entry.get("payload") or {}
             lines.append("已有检测记录：" + _date(entry.get("recorded_at") or entry.get("created_at")) + "；" + _text(entry.get("title") or entry.get("kind")))
             if entry.get("summary"): lines.append("记录摘要：" + _text(entry["summary"]))
-            for key, label in (("angles", "角度测量"), ("metrics", "测量值"), ("summary", "记录摘要"), ("model_version", "模型版本"), ("quality", "质量状态")):
+            if entry.get("kind") == "dr":
+                allowed = list(measurements({**entry, "status": entry.get("status", "completed")}))
+                for key, _, value, unit in allowed:
+                    lines.append(f"{key}  {value:g} {unit}")
+                if "LCI" not in {item[0] for item in allowed} and isinstance(payload.get("angles"), dict) and "LCI" in payload["angles"]:
+                    lines.append("距离值未通过标定或资料质量核对，未列入报告。")
+            elif entry.get("kind") == "rgb" and (payload.get("generated_image") or payload.get("pipeline") == "rgb_to_pseudo_dr"):
+                lines.append("体表生成的可视化资料单独留存，不列入原始影像测量。")
+            else:
+                for key, label in (("angles", "角度测量"), ("metrics", "测量值")):
+                    if payload.get(key) is not None: lines.append(label + "：" + _text(payload[key]))
+            for key, label in (("summary", "记录摘要"), ("model_version", "模型版本"), ("quality", "质量状态")):
                 if payload.get(key) is not None: lines.append(label + "：" + _text(payload[key]))
         for job in (workspace.get("gait_jobs") or [])[:cap]:
             if not _within(job, options): continue

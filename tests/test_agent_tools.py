@@ -3,7 +3,6 @@ from concurrent.futures import ThreadPoolExecutor
 import io
 import json
 from pathlib import Path
-import shutil
 import threading
 import time
 import uuid
@@ -18,9 +17,8 @@ from mindspine.spine_agent import SpineAgentStore
 
 
 @pytest.fixture
-def harness():
-    root = Path(__file__).resolve().parents[1] / 'temp_uploads' / ('agent-tools-test-' + uuid.uuid4().hex)
-    root.mkdir(parents=True)
+def harness(tmp_path):
+    root = tmp_path
     store = SpineAgentStore(root / 'cases.sqlite3')
     case = store.create_case('alice', '测试病例')
     other_case = store.create_case('alice', '另一病例')
@@ -45,7 +43,6 @@ def harness():
     yield service, store, case['id'], other_case['id'], calls, archives, TestClient(app)
     service.close()
     service._pool.shutdown(wait=True)
-    shutil.rmtree(root)
 
 
 def image_bytes():

@@ -11,6 +11,8 @@ from datetime import date
 from pathlib import Path
 from typing import Any, Optional
 
+from .measurement_policy import legacy_trends
+
 
 ENTRY_KINDS = {"rgb", "dr", "video", "clinical", "checkin"}
 ENTRY_STATUSES = {"completed", "prepared", "manual", "no_measurement"}
@@ -109,7 +111,22 @@ class PersonalCaseStore:
             columns = {row[1] for row in connection.execute('PRAGMA table_info(personal_case_entries)')}
             if 'case_id' not in columns:
                 connection.execute('ALTER TABLE personal_case_entries ADD COLUMN case_id TEXT')
-            connection.execute('CREATE INDEX IF NOT EXISTS idx_personal_entries_case ON personal_case_entries(user_id, case_id)')
+            if "recorded_by" not in columns:
+                connection.execute("ALTER TABLE personal_case_entries ADD COLUMN recorded_by TEXT")
+            connection.execute(
+                "CREATE INDEX IF NOT EXISTS idx_personal_case_order "
+                "ON personal_case_entries(user_id, case_id, recorded_at DESC, created_at DESC, id)"
+            )
+            # Narrow lookup for image deduplication. An image ID is a lookup key only:
+            # the write still matches owner, case, kind and recording author below.
+            connection.execute(
+                "CREATE INDEX IF NOT EXISTS idx_personal_asset "
+                "ON personal_case_entries(json_extract(payload_json, '$.image_id')) "
+                "WHERE kind IN ('dr','rgb') AND json_valid(payload_json) "
+                "AND json_extract(payload_json, '$.image_id') IS NOT NULL"
+            )
+            # Keep the pre-existing index when upgrading an old database; this patch never drops data.
+
 
     @staticmethod
     def _clean_text(value: Any, label: str, max_length: int) -> str:
@@ -205,7 +222,8 @@ class PersonalCaseStore:
             )
         return self.get_profile(user_id)  # type: ignore[return-value]
 
-    def create_entry(self, user_id: str, entry: dict[str, Any]) -> dict[str, Any]:
+    def create_entry(self, user_id: str, entry: dict[str, Any], *, recorded_by: str | None = None) -> dict[str, Any]:
+        actor = recorded_by or user_id
         kind = str(entry.get("kind") or "").strip().lower()
         status = str(entry.get("status") or "completed").strip().lower()
         if kind not in ENTRY_KINDS:
@@ -226,22 +244,26 @@ class PersonalCaseStore:
             asset_id = payload.get('image_id') if kind in {'dr', 'rgb'} else None
             if case_id and isinstance(asset_id, str) and asset_id:
                 existing = connection.execute(
-                    "SELECT id FROM personal_case_entries WHERE user_id=? AND case_id=? AND kind=? AND json_extract(payload_json, '$.image_id')=? LIMIT 1",
-                    (user_id, case_id, kind, asset_id),
+                    "SELECT id FROM personal_case_entries WHERE user_id=? AND case_id=? AND kind=? "
+                    "AND COALESCE(recorded_by, user_id)=? "
+                    "AND kind IN ('dr','rgb') AND json_valid(payload_json) "
+                    "AND json_extract(payload_json, '$.image_id') IS NOT NULL "
+                    "AND json_extract(payload_json, '$.image_id')=? LIMIT 1",
+                    (user_id, case_id, kind, actor, asset_id),
                 ).fetchone()
                 if existing:
                     entry_id = existing['id']
             connection.execute(
                 """
                 INSERT INTO personal_case_entries (
-                    id, user_id, kind, status, recorded_at, title, summary, source_filename, payload_json, created_at, case_id
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    id, user_id, kind, status, recorded_at, title, summary, source_filename, payload_json, created_at, case_id, recorded_by
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(id) DO UPDATE SET
                     status=excluded.status, recorded_at=excluded.recorded_at, title=excluded.title,
                     summary=excluded.summary, source_filename=excluded.source_filename,
                     payload_json=excluded.payload_json
                 """,
-                (entry_id, user_id, kind, status, recorded_at, title, summary, source_filename, payload_json, created_at, case_id),
+                (entry_id, user_id, kind, status, recorded_at, title, summary, source_filename, payload_json, created_at, case_id, actor),
             )
         return self.get_entry(user_id, entry_id)  # type: ignore[return-value]
 
@@ -270,7 +292,7 @@ class PersonalCaseStore:
             "title": str(row["title"]),
             "summary": str(row["summary"]),
             "source_filename": str(row["source_filename"] or ""),
-            "payload": payload,
+            "payload": payload if isinstance(payload, dict) else {},
             "created_at": int(row["created_at"]),
         }
 
@@ -294,7 +316,7 @@ class PersonalCaseStore:
                 f"""
                 SELECT * FROM personal_case_entries
                 WHERE user_id = ? {condition}
-                ORDER BY recorded_at DESC, created_at DESC
+                ORDER BY recorded_at DESC, created_at DESC, id
                 LIMIT ?
                 """,
                 parameters,
@@ -328,31 +350,13 @@ class PersonalCaseStore:
         }
 
     @staticmethod
-    def _number(value: Any) -> Optional[float]:
-        try:
-            number = float(value)
-        except (TypeError, ValueError):
-            return None
-        return number if math.isfinite(number) else None
+    def _trends(entries: list[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
+        return legacy_trends(entries)
 
-    def _trends(self, entries: list[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
-        definitions = {
-            "dr_ll": ("DR · LL", lambda p: p.get("angles", {}).get("LL")),
-            "dr_ss": ("DR · SS / SA", lambda p: p.get("angles", {}).get("SSA", p.get("angles", {}).get("SS"))),
-            "dr_lca": ("DR · LCA", lambda p: p.get("angles", {}).get("HARRISON_A", p.get("angles", {}).get("LCA"))),
-            "dr_lci": ("DR · LCI", lambda p: p.get("angles", {}).get("LCI")),
-            "clinical_cobb": ("临床 · Cobb 角", lambda p: p.get("cobb_angle")),
-            "clinical_atr": ("临床 · 躯干旋转角", lambda p: p.get("atr_angle")),
-            "checkin_pain": ("状态 · 疼痛评分", lambda p: p.get("pain_score")),
-            "video_positive": ("视频 · 阳性概率", lambda p: p.get("positive_probability")),
-        }
-        output: dict[str, list[dict[str, Any]]] = {key: [] for key in definitions}
-        for entry in reversed(entries):
-            for key, (_, extractor) in definitions.items():
-                value = self._number(extractor(entry["payload"]))
-                if value is not None:
-                    output[key].append({"date": entry["recorded_at"], "value": value, "entry_id": entry["id"]})
-        return {key: values for key, values in output.items() if values}
+    def profile_snapshot(self, user_id: str) -> dict[str, Any]:
+        """Build reports without loading 120 unrelated records for a single profile."""
+        profile = self.get_profile(user_id)
+        return profile.as_dict() if profile else {}
 
     def _overview(self, entries: list[dict[str, Any]]) -> dict[str, Any]:
         counts = {kind: 0 for kind in ENTRY_KINDS}

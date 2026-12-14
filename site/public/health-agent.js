@@ -10,6 +10,119 @@ const healthAgent = {
     pollTimer: null,
     messageStart: 0,
     pendingRequest: null,
+    referenceId: null,
+    reference() {
+        if (!this.referenceId) return null;
+        return this.workspace?.legacy_timeline?.find(e => String(e.id) === this.referenceId) || null;
+    },
+    showReference(id) {
+        if (!window.Followup) return;
+        const {date, glyph, escape, icon, inspect} = Followup;
+        const holder = this.el("agent-quote");
+        this.referenceId = id;
+        const item = this.reference();
+        holder.replaceChildren();
+        holder.hidden = !item;
+        if (!item) {
+            this.referenceId = null;
+            if (id) this.flash("这条记录不在当前病例内，未添加引用。", true);
+            return;
+        }
+        holder.innerHTML = `<button type="button" class="row">${glyph(item)}
+            <span>${date(item.recorded_at, true)} · ${escape(item.title)}</span></button>
+            <button type="button" class="btn tiny" aria-label="移除引用">${icon("close")}</button>`;
+        holder.firstElementChild.onclick = () => inspect(item);
+        holder.lastElementChild.onclick = () => {
+            this.showReference(null);
+            const input = this.el("agent-chat-input");
+            if (input.value === "请整理这条记录的原始数值") input.value = "";
+            input.dispatchEvent(new Event("input"));
+            input.focus();
+        };
+    },
+    selectReference(id) {
+        this.showReference(id);
+        if (!this.referenceId) return;
+        const input = this.el("agent-chat-input");
+        if (!input.value.trim()) input.value = "请整理这条记录的原始数值";
+        input.dispatchEvent(new Event("input"));
+        input.focus({preventScroll:true});
+    },
+    pickReference() {
+        this.setMenu(false);
+        const entries = this.workspace?.legacy_timeline || [];
+        const choices = entries.length ? entries.map(e => Followup.row(e, this.referenceId === String(e.id))).join("") :
+            "<p>当前病例暂无可引用的记录。</p>";
+        const picker = Followup.dialog("引用档案记录", `<div class="ref-picker">${choices}</div>`);
+        picker.addEventListener("click", event => {
+            const id = event.target.closest("button[data-record]")?.dataset.record;
+            if (id) { picker.close(); this.selectReference(id); }
+        });
+    },
+    welcome() {
+        const {icon} = Followup;
+        const count = this.workspace?.legacy_timeline?.length || 0;
+        const prompts = this.demoMode
+            ? ["最近一次打卡记录了什么？", "两次侧位 DR 的 LL 分别是多少？", "步态记录中的 0.94 是什么？"]
+            : ["填写健康问卷", "查看我的历次检查记录", "生成一份健康评估报告"];
+        const area = document.createElement("div");
+        area.className = "talk-welcome";
+        area.innerHTML = `<svg class="archive-symbol" viewBox="0 0 105 94" aria-hidden="true">
+ <defs><linearGradient id="blueglass" x1=".1" y1="0" x2=".9" y2="1"><stop stop-color="#a1d6ff"/><stop offset="1" stop-color="#0068f5"/></linearGradient></defs>
+ <path fill="url(#blueglass)" d="M24 9h27q4 0 8 4l16 16q3 3 3 8v37q0 10-10 10H24q-11 0-11-11V20Q13 9 24 9Z"/>
+ <path d="M54 10v16q0 7 7 7h16" fill="#ffffff87"/>
+ <path stroke="#fff" fill="none" d="M26 32h14M26 45h22M26 58h12" stroke-linecap="round" stroke-width="4"/>
+ <circle cx="68" cy="58" r="18" stroke="#0060ce" stroke-width="6" fill="#e9f5ff"/>
+ <path d="m82 72 13 13" stroke="#0060ce" stroke-width="8" stroke-linecap="round"/>
+ </svg>
+            <h2>想查哪条记录？</h2>
+            <p>${this.demoMode ? "按日期或关键词查找 " + count + " 条演示记录" : "可以引用当前病例，或添加资料开始分析"}</p>
+            <div class="sample-qs">${prompts.map((text,i) =>
+                `<button type="button">${icon(["heart","scan","gait"][i],19)}<span>${text}</span>${icon("chevron",15)}</button>`).join("")}</div>`;
+        area.querySelectorAll("button").forEach((b, i) => {
+            b.onclick = () => {
+                const input = this.el("agent-chat-input");
+                input.value = prompts[i];
+                input.dispatchEvent(new Event("input"));
+                if (this.demoMode) this.el("agent-chat-form").requestSubmit();
+                else input.focus();
+            };
+        });
+        return area;
+    },
+    demoAnswer(question, quote) {
+        const reply = window.MindSpineDemo.agentReply(question);
+        if (!window.Followup) return reply;
+        reply.evidence = [];
+        // This branch only searches the explicitly selected, bundled demo.
+        const entries = this.workspace.legacy_timeline || [];
+        const byKind = (...names) => entries.filter(e => names.includes(e.kind));
+        const date = question.match(/(?:\d{4}-)?(\d{1,2})[-月/](\d{1,2})/);
+        let rows = [];
+        if (/诊断|用药|治疗|处方|严重吗|会不会/.test(question)) {
+            reply.content = "演示档案无法判断病情，只能查找示例记录中的原始字段。";
+            return reply;
+        }
+        if (quote) rows = [quote];
+        else if (date) rows = entries.filter(e => e.recorded_at?.endsWith(`-${date[1].padStart(2, "0")}-${date[2].padStart(2, "0")}`));
+        else if (/步态|视频|0\.94/.test(question)) rows = byKind("video");
+        else if (/临床|复查|cobb|atr/i.test(question)) rows = byKind("clinical");
+        else if (/点云|三维/.test(question)) rows = byKind("surface");
+        else if (/rgb|体表/i.test(question)) rows = byKind("rgb");
+        else if (/dr|ll|lci|影像|测量/i.test(question)) rows = byKind("dr");
+        else if (/打卡|疼痛|运动|活动/.test(question)) rows = byKind("checkin");
+        else if (/历次|记录/.test(question)) rows = entries;
+        if (/最近/.test(question)) rows = rows.slice(0,1);
+        const descriptions = rows.map(entry => {
+            const values = Followup.fields(entry).map(pair => pair.join(" ")).join("，");
+            return `${Followup.date(entry.recorded_at)} · ${entry.title}\n${values || entry.summary}`;
+        });
+        if (rows.some(e => e.kind === "video")) descriptions.push("协议质量只描述采集条件，不能用于判断疾病。");
+        if (rows.some(e => e.kind === "dr")) descriptions.push("这里只列出原值，未确认各次测量是否可比。");
+        reply.content = descriptions.join("\n\n") || "没有匹配的演示记录。可以输入日期、DR、打卡或步态，也可以通过加号引用原记录。";
+        reply.demoReferences = rows.map(entry => entry.id);
+        return reply;
+    },
     el(id) { return document.getElementById(id); },
     async request(url, options = {}) {
         const response = await fetch(url, { credentials: "same-origin", ...options });
@@ -24,6 +137,7 @@ const healthAgent = {
     flash(message, error = false) {
         const node = this.el("agent-toast");
         node.textContent = message;
+        if (window.Followup) this.el("agent-settings-status").textContent = message;
         node.style.color = error ? "var(--si-danger)" : "var(--si-muted)";
     },
     triageName(risk) {
@@ -32,11 +146,50 @@ const healthAgent = {
     actionLabel(kind) {
         return { run_video_screening: "申请视频动作 / 步态任务", build_surface_archive: "申请近似体表视觉档案", run_ctmr_segmentation: "创建 CT/MR 专业影像任务", run_multicam_kinematics: "创建多相机运动学任务", save_rehab_plan: "保存受控康复计划", request_clinical_review: "创建人工复核任务", export_case: "导出病例资料" }[kind] || "执行病例动作";
     },
+    loadSequence: 0,
+    pollSequence: 0,
+    contextVersion: 0,
+    resetCaseView(message) {
+        ++this.loadSequence;
+        ++this.contextVersion;
+        ++this.pollSequence;
+        clearTimeout(this.pollTimer);
+        const id = this.workspace?.case?.id;
+        if (id) {
+            try { sessionStorage.removeItem(`mindspine-run:${id}`); } catch {}
+        }
+        this.workspace = null;
+        this.showReference(null);
+        window.Followup?.clearDialogs();
+        if (window.Followup) {
+            this.el("agent-navigation").close();
+            this.el("agent-task-drawer").close();
+        }
+        this.actionTokens.clear();
+        this.activeRun = null;
+        this.pendingRequest = null;
+        this.messageStart = 0;
+        this.attachments.forEach(item => { if (item.preview) URL.revokeObjectURL(item.preview); });
+        this.attachments = [];
+        this.selectedPlugins.clear();
+        this.el("agent-chat-input").value = "";
+        this.el("agent-run-status").replaceChildren();
+        this.el("agent-run-status").hidden = true;
+        this.el("agent-web-search").checked = false;
+        this.setMenu(false);
+        this.setBusy(false);
+        this.render({});
+        this.el("agent-case-label").textContent = "病例不可用";
+        this.el("agent-chat-log").textContent = message;
+        this.flash(message, true);
+    },
     async load() {
+        const sequence = ++this.loadSequence;
         // Explicit demos use a local, immutable case first; real is the default.
         if (window.MindSpineDemo?.useWorkspace?.()) {
             this.demoMode = true;
             this.workspace = window.MindSpineDemo.workspace();
+            if (window.Followup) this.messageStart = this.workspace.messages.length;
             window.MindSpineDemo.decorateLinks();
             window.MindSpineDemo.revealBanner();
             this.render(this.workspace);
@@ -45,12 +198,28 @@ const healthAgent = {
         try {
             const selectedCase = new URLSearchParams(window.location.search).get("case_id");
             const data = await this.request(`/api/cases/${selectedCase ? encodeURIComponent(selectedCase) : "default"}/workspace`);
+            if (sequence !== this.loadSequence) return;
+            const selected = data.workspace?.case;
+            if (!selected?.id || (selectedCase && selectedCase !== selected.id) || selected.role === "researcher") {
+                this.resetCaseView("无法在助手中打开所选病例，请在健康中心核对病例和角色。");
+                return;
+            }
             this.demoMode = false;
-            this.workspace = data.workspace || {};
+            if (this.workspace?.case?.id && this.workspace.case.id !== selected.id) {
+                this.resetCaseView("");
+            }
+            this.workspace = data.workspace;
+            if (this.referenceId) this.showReference(this.referenceId);
+            this.setBusy(this.busy);
             window.MindSpineCaseContext?.setCaseId?.(this.workspace.case?.id);
             window.MindSpineDemo?.decorateLinks?.();
             this.render(this.workspace);
         } catch (error) {
+            if (sequence !== this.loadSequence) return;
+            if ([401, 403, 404].includes(error.status)) {
+                this.resetCaseView("病例访问状态已改变，请在健康中心重新选择病例。");
+                return;
+            }
             if (!this.workspace) this.el("agent-chat-log").textContent = error.message || "Agent 工作区暂时无法读取。";
             this.flash([401, 403].includes(error.status) ? "请先登录并确认当前病例可访问。" : `读取病例失败：${error.message || "请稍后重试"}`, true);
         }
@@ -74,6 +243,17 @@ const healthAgent = {
             ? `已完成 · ${completedReviews} 项`
             : (reviews.length - completedReviews ? `${reviews.length - completedReviews} 项待办` : "暂无待办");
         const externalAllowed = Boolean(workspace.consent?.external_ai_allowed);
+        if (window.Followup) {
+            this.el("agent-case-label").hidden = this.demoMode;
+            this.el("agent-tasks-toggle").hidden = this.demoMode;
+            this.el("agent-add-menu").classList.toggle("demo-only", this.demoMode);
+            this.el("agent-add-button").setAttribute("aria-label", this.demoMode ? "引用档案记录" : "添加资料或插件");
+            this.el("agent-web-search").closest("label").hidden = this.demoMode;
+            this.el("agent-model-label").textContent = this.demoMode
+                ? "离线关键词匹配 · 请勿输入个人信息"
+                : (externalAllowed ? "已授权 AI 病例解读" : "仅本地处理");
+            this.el("agent-chat-input").placeholder = this.demoMode ? "查找演示记录" : "输入问题，或添加资料";
+        }
         this.el("agent-consent-status").textContent = workspace.demo ? "示例数据" : (externalAllowed ? "AI 病例解读已开启" : "本地知识与病例检索");
         this.el("agent-consent-button-label").textContent = workspace.demo ? "示例模式" : (externalAllowed ? "关闭 AI 病例解读" : "开启 AI 病例解读");
         this.el("agent-questionnaire-summary-title").textContent = workspace.questionnaire
@@ -100,6 +280,9 @@ const healthAgent = {
         const log = this.el("agent-chat-log");
         const nearBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 120;
         log.replaceChildren();
+        if (window.Followup && this.workspace?.case?.id && !this.busy && this.messageStart >= messages.length) {
+            log.append(this.welcome());
+        }
         messages.slice(this.messageStart).forEach((message) => {
             const isAssistant = message.role === "assistant";
             const card = document.createElement("article"); card.className = `message ${isAssistant ? "assistant" : "user"}`;
@@ -107,6 +290,20 @@ const healthAgent = {
             const content = document.createElement("div"); content.className = "message-text";
             content.textContent = this.cleanAnswer(message.content, message.evidence);
             card.append(content);
+            if (this.demoMode && Array.isArray(message.demoReferences) && message.demoReferences.length) {
+                const citations = document.createElement("div");
+                citations.className = "citations";
+                for (const id of message.demoReferences) {
+                    const entry = this.workspace.legacy_timeline.find(e => e.id === id);
+                    if (!entry) continue;
+                    const button = document.createElement("button");
+                    button.type = "button";
+                    button.textContent = Followup.date(entry.recorded_at) + " · " + entry.title;
+                    button.onclick = () => Followup.inspect(entry);
+                    citations.append(button);
+                }
+                card.append(citations);
+            }
             const answerMode = message.answer_mode || message.audit?.answer_mode;
             const modeLabel = {model_general: "DeepSeek 通用回答 · 非知识库审核结论", web_evidence: "联网资料辅助回答 · 资料尚未经临床审核", local_evidence: "依据当前病例与本地知识"}[answerMode];
             if (isAssistant && modeLabel) { const source = document.createElement("p"); source.className = "answer-source"; source.textContent = modeLabel; card.append(source); }
@@ -172,6 +369,12 @@ const healthAgent = {
         const list = this.el("agent-action-list"); list.replaceChildren();
         const drafts = actions.filter((action) => action.state === "draft");
         const completed = actions.filter((action) => action.state !== "draft");
+        if (window.Followup) {
+            const taskButton = this.el("agent-tasks-toggle");
+            taskButton.classList.toggle("pending", drafts.length > 0);
+            taskButton.title = drafts.length ? `${drafts.length} 项操作待确认` : "查看任务";
+            taskButton.setAttribute("aria-label", taskButton.title);
+        }
         if (!drafts.length && !completed.length) {
             const empty = document.createElement("p"); empty.className = "mt-3 text-xs text-si-muted"; empty.textContent = "暂无待确认动作。已确认任务会保留在健康档案中。"; list.append(empty); return;
         }
@@ -179,7 +382,7 @@ const healthAgent = {
             const card = document.createElement("article"); card.className = "queue-card";
             const labels = { completed: "已完成", confirmed: "已确认", queued: "排队中", running: "执行中", failed: "执行失败", rejected: "未通过", cancelled: "已取消", review_required: "待复核" };
             const title = document.createElement("strong"); title.textContent = this.actionLabel(action.kind);
-            const reason = document.createElement("p"); reason.textContent = action.reason || "已写入演示病例时间线。";
+            const reason = document.createElement("p"); reason.textContent = action.reason || (demo ? "已写入演示病例时间线。" : "已记录在当前病例中。");
             const state = document.createElement("span"); state.className = "audit-tag"; state.textContent = `${demo ? "示例 · " : ""}${labels[action.state] || action.state}`;
             card.append(title, reason, state); list.append(card);
         });
@@ -246,8 +449,18 @@ const healthAgent = {
         event.preventDefault();
         const caseId = this.workspace?.case?.id;
         const input = this.el("agent-chat-input");
-        const button = this.el("agent-send-button");
-        const message = input.value.trim() || (this.attachments.length ? "请分析这些资料。" : "");
+        const draft = input.value.trim() || (this.attachments.length ? "请分析这些资料。" : "");
+        const quote = this.reference();
+        if (quote && this.attachments.length) {
+            this.flash("请分开发送档案引用和待分析的资料。", true);
+            return;
+        }
+        // Only include the selected numeric fields. Keep identifiers, notes and file paths out of prompts.
+        const values = quote ? Followup.fields(quote).filter(([name,v]) =>
+            !["医生结论", "处理建议", "曲线位置", "使用边界", "筛查", "采集质量", "素材检查"].includes(name) &&
+            /^-?\d+(\.\d+)?(°| mm| rad| 秒| 分钟| \/ 10)?$/.test(v)).map(p => p.join(" ")).join("，") : "";
+        const message = quote && draft
+            ? `【${Followup.date(quote.recorded_at, true)} · ${Followup.kind(quote)[0]} ${values}】${draft}` : draft;
         if (this.busy || !message) return;
         if (!caseId) { this.flash("病例尚未加载，请刷新页面或登录后重试。", true); return; }
         if (this.selectedPlugins.size && !this.attachments.length) {
@@ -258,11 +471,14 @@ const healthAgent = {
                 this.flash("当前为示例病例。请切换到真实病例后上传资料并运行模型。", true); return;
             }
             this.workspace.messages.push({ id: `demo-user-${Date.now()}`, role: "user", content: message, created_at: "2026-08-26" });
-            this.workspace.messages.push(window.MindSpineDemo.agentReply(message));
+            this.workspace.messages.push(this.demoAnswer(draft, quote));
+            this.showReference(null);
+            this.scrollNext = true;
             input.value = ""; input.style.height = "auto"; this.render(this.workspace);
             this.flash("");
             return;
         }
+        const version = this.contextVersion;
         const staged = this.attachments.slice();
         this.setBusy(true); this.setMenu(false); this.flash("");
         this.scrollNext = true;
@@ -275,15 +491,26 @@ const healthAgent = {
                 return;
             }
             const data = await this.request(`/api/cases/${encodeURIComponent(caseId)}/agent/messages`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message, web_search: Boolean(this.el("agent-web-search")?.checked) }) });
+            if (version !== this.contextVersion) return;
+            this.showReference(null);
             (data.agent?.proposed_actions || []).forEach((action) => { if (action.confirmation_token) this.actionTokens.set(action.id, action.confirmation_token); });
             this.setBusy(false); this.scrollNext = true; await this.load();
+            if (version !== this.contextVersion) return;
             if (!["urgent", "soon"].includes(data.agent?.safety_status) && data.agent?.result_cards?.some((card) => card.type === "questionnaire")) this.openQuestionnaire();
         } catch (error) {
+            if (version !== this.contextVersion) return;
+            if ([401, 403].includes(error.status)) {
+                this.resetCaseView("病例不可访问，请重新登录并确认协作范围。");
+                return;
+            }
             this.workspace.messages = this.workspace.messages.filter((item) => item !== optimistic);
             if (!this.activeRun) this.el("agent-run-status").hidden = true;
-            input.value = message; this.renderMessages(this.workspace.messages);
+            input.value = draft; this.renderMessages(this.workspace.messages);
             this.flash(error.message || "暂时无法完成请求，请重试。", true);
-        } finally { if (!this.activeRun) { this.setBusy(false); this.renderMessages(this.workspace.messages || []); } }
+        } finally { if (version === this.contextVersion && !this.activeRun && this.workspace) {
+            this.setBusy(false);
+            this.renderMessages(this.workspace.messages || []);
+        } }
     },
     async confirm(action, token) {
         const caseId = this.workspace?.case?.id;
@@ -292,7 +519,11 @@ const healthAgent = {
             const data = await this.request(`/api/agent-actions/${encodeURIComponent(action.id)}/confirm`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ case_id: caseId, confirmation_token: token }) });
             this.actionTokens.delete(action.id); await this.load();
             this.flash(data.action?.state === "completed" ? "动作已完成。" : "已确认；任务进入受控复核流程。");
-        } catch (error) { this.flash(error.message || "动作确认失败。", true); }
+        } catch (error) {
+            this.actionTokens.delete(action.id);
+            if ([400, 401, 403].includes(error.status)) await this.load();
+            this.flash(error.message || "动作确认失败。", true);
+        }
     },
     async toggleConsent() {
         const caseId = this.workspace?.case?.id;
@@ -359,11 +590,16 @@ const healthAgent = {
     },
     setBusy(value) {
         this.busy = value;
-        this.el("agent-send-button").disabled = value;
+        const locked = value || !this.workspace?.case?.id;
+        this.el("agent-send-button").disabled = locked;
         this.el("agent-stop-button").hidden = !value || !this.activeRun;
         this.el("agent-stop-button").disabled = this.activeRun?.state === "cancelling";
-        this.el("agent-add-button").disabled = value;
-        this.el("agent-chat-input").readOnly = value;
+        this.el("agent-add-button").disabled = locked;
+        if (window.Followup) {
+            this.el("agent-quote").querySelectorAll("button").forEach(b => b.disabled = locked);
+            this.el("agent-new-chat").disabled = locked;
+        }
+        this.el("agent-chat-input").readOnly = locked;
         this.el("agent-chat-form").setAttribute("aria-busy", String(value));
         this.renderAttachments(); this.renderPlugins();
     },
@@ -461,12 +697,14 @@ const healthAgent = {
         list.hidden = !list.childElementCount;
     },
     async sendToolRun(message, attachments) {
+        const version = this.contextVersion;
         const caseId = this.workspace.case.id;
         const status = this.el("agent-run-status"); status.hidden = false; status.textContent = "正在上传资料…";
         for (const item of attachments) {
             if (item.uploaded) continue;
             const body = new FormData(); body.append("file", item.file); body.append("modality", item.modality);
             const data = await this.request(`/api/cases/${encodeURIComponent(caseId)}/agent/attachments`, {method: "POST", body});
+            if (version !== this.contextVersion) return;
             item.uploaded = data.attachment;
         }
         const payload = {message, attachment_ids: attachments.map((item) => item.uploaded.id), plugin_ids: [...this.selectedPlugins]};
@@ -474,6 +712,7 @@ const healthAgent = {
         if (this.pendingRequest?.signature !== signature) this.pendingRequest = {signature, key: crypto.randomUUID()};
         status.textContent = "正在安排分析步骤…";
         const data = await this.request(`/api/cases/${encodeURIComponent(caseId)}/agent/tool-runs`, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({...payload, idempotency_key: this.pendingRequest.key})});
+        if (version !== this.contextVersion) return;
         this.activeRun = data.run;
         try { sessionStorage.setItem(`mindspine-run:${caseId}`, this.activeRun.id); } catch {}
         this.attachments.forEach((item) => { if (item.preview) URL.revokeObjectURL(item.preview); });
@@ -497,20 +736,29 @@ const healthAgent = {
     },
     async pollRun() {
         const run = this.activeRun; if (!run) return;
+        const sequence = ++this.pollSequence;
         clearTimeout(this.pollTimer);
         try {
             const data = await this.request(`/api/cases/${encodeURIComponent(this.workspace.case.id)}/agent/tool-runs/${encodeURIComponent(run.id)}`);
+            if (sequence !== this.pollSequence || this.activeRun?.id !== run.id) return;
+            if (data.run?.id !== run.id) throw new Error("任务编号有变化，请刷新后重试。");
             this.activeRun = data.run; this.renderRun(data.run);
             if (["completed", "failed", "cancelled", "needs_review", "rejected"].includes(data.run.state)) {
                 try { sessionStorage.removeItem(`mindspine-run:${this.workspace.case.id}`); } catch {}
                 this.activeRun = null; this.setBusy(false); this.scrollNext = true;
                 await this.load();
+                if (sequence !== this.pollSequence) return;
                 this.flash(data.run.state === "failed" ? (data.run.message || "部分步骤执行失败，请查看任务详情。") : "", data.run.state === "failed");
                 return;
             }
             this.pollTimer = setTimeout(() => this.pollRun(), 1400);
         } catch (error) {
-            if ([401, 403, 404].includes(error.status)) {
+            if (sequence !== this.pollSequence || this.activeRun?.id !== run.id) return;
+            if ([401, 403].includes(error.status)) {
+                this.resetCaseView("病例任务已不可访问，请重新核对权限。");
+                return;
+            }
+            if (error.status === 404) {
                 try { sessionStorage.removeItem(`mindspine-run:${this.workspace.case.id}`); } catch {}
                 this.activeRun = null; this.setBusy(false); this.el("agent-run-status").hidden = true;
                 this.flash(error.message, true); return;
@@ -521,12 +769,23 @@ const healthAgent = {
     },
     async stopRun() {
         if (!this.activeRun) return;
+        const sequence = ++this.pollSequence;
+        clearTimeout(this.pollTimer);
         const button = this.el("agent-stop-button"); button.disabled = true;
         try {
             const data = await this.request(`/api/cases/${encodeURIComponent(this.workspace.case.id)}/agent/tool-runs/${encodeURIComponent(this.activeRun.id)}`, {method: "DELETE"});
+            if (sequence !== this.pollSequence || !this.activeRun) return;
+            if (data.run?.id !== this.activeRun.id) throw new Error("任务编号已变化。");
             this.activeRun = data.run; this.renderRun(data.run); await this.pollRun();
-        } catch (error) { this.flash(error.message, true); }
-        finally { button.disabled = this.activeRun?.state === "cancelling"; }
+        } catch (error) {
+            if (sequence !== this.pollSequence) return;
+            if ([401, 403].includes(error.status)) {
+                this.resetCaseView("病例不可访问，请重新核对权限。");
+                return;
+            }
+            this.flash(error.message, true);
+            if (this.activeRun) this.pollTimer = setTimeout(() => this.pollRun(), 1400);
+        } finally { button.disabled = this.activeRun?.state === "cancelling"; }
     },
     openQuestionnaire() {
         if (!this.workspace?.case?.id) { this.flash("请先等待病例加载完成。", true); return; }
@@ -564,7 +823,11 @@ const healthAgent = {
             if (event.key === "Escape" && !this.el("agent-add-menu").hidden) { this.setMenu(false); this.el("agent-add-button").focus(); }
         });
         this.el("agent-stop-button").addEventListener("click", () => this.stopRun());
-        this.el("agent-safety-link")?.addEventListener("click", (event) => { event.preventDefault(); this.openQuestionnaire(); });
+        this.el("agent-safety-link")?.addEventListener("click", (event) => {
+            event.preventDefault();
+            this.el("agent-navigation").close();
+            this.openQuestionnaire();
+        });
         this.el("agent-web-search")?.addEventListener("change", (event) => {
             if (event.target.checked) this.flash(this.workspace?.consent?.external_ai_allowed
                 ? "将检索公开脊柱健康文献；仅发送概括主题，不发送病例原文或图片。"
@@ -573,15 +836,28 @@ const healthAgent = {
         });
         this.el("agent-new-chat").addEventListener("click", () => {
             if (this.busy) return;
+            this.el("agent-navigation").close();
+            this.showReference(null);
+            input.value = "";
+            input.style.height = "auto";
             this.messageStart = (this.workspace?.messages || []).length;
             this.renderMessages(this.workspace?.messages || []);
             this.el("agent-run-status").hidden = true; this.flash(""); input.focus();
         });
-        this.el("agent-sidebar-toggle").addEventListener("click", () => {
-            document.body.classList.toggle("agent-sidebar-open");
-            this.el("agent-sidebar-toggle").setAttribute("aria-expanded", String(document.body.classList.contains("agent-sidebar-open")));
+        const settings = this.el("agent-navigation");
+        this.el("agent-sidebar-toggle").addEventListener("click", () => settings.showModal());
+        const showTasks = () => { settings.close(); this.el("agent-task-drawer").showModal(); };
+        this.el("agent-settings-tasks").addEventListener("click", showTasks);
+        this.el("agent-tasks-toggle").addEventListener("click", showTasks);
+        document.querySelectorAll("dialog [data-dismiss]").forEach(b => b.onclick = () => b.closest("dialog").close());
+        this.el("agent-restore").addEventListener("click", () => {
+            settings.close();
+            this.messageStart = 0;
+            this.scrollNext = true;
+            this.renderMessages(this.workspace?.messages || []);
         });
-        document.querySelectorAll(".suggestion[data-prompt]").forEach((button) => button.addEventListener("click", () => { input.value = button.dataset.prompt || ""; input.focus(); input.dispatchEvent(new Event("input")); }));
+        this.el("agent-pick-record").addEventListener("click", () => this.pickReference());
+        document.querySelectorAll(".suggestion[data-prompt]").forEach((button) => button.addEventListener("click", () => { this.setMenu(false); input.value = button.dataset.prompt || ""; input.focus(); input.dispatchEvent(new Event("input")); }));
         const requested = new URLSearchParams(window.location.search).get("prompt");
         if (requested) {
             input.value = requested.slice(0, 1600); input.dispatchEvent(new Event("input"));
@@ -593,7 +869,13 @@ const healthAgent = {
     async init() {
         this.el("agent-chat-form").addEventListener("submit", (event) => this.send(event));
         this.el("btn-agent-toggle-consent").addEventListener("click", () => this.toggleConsent());
-        this.attachComposer(); await this.load(); await this.loadPlugins();
+        this.attachComposer(); await this.load();
+        const reference = window.Followup?.requested();
+        if (reference && this.workspace?.case?.id) {
+            this.selectReference(reference);
+            history.replaceState(null, "", location.pathname + location.search);
+        }
+        await this.loadPlugins();
         let runId;
         try { runId = sessionStorage.getItem(`mindspine-run:${this.workspace?.case?.id}`); } catch {}
         runId ||= (this.workspace?.agent_tool_runs || []).find((run) => ["queued", "running", "cancelling"].includes(run.state))?.id;

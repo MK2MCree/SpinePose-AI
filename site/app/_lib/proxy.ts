@@ -42,6 +42,7 @@ export async function proxyToMindSpine(request: Request, upstreamPath: string): 
     method,
     headers,
     redirect: "manual",
+    signal: request.signal,
   };
   if (method !== "GET" && method !== "HEAD") {
     init.body = request.body;

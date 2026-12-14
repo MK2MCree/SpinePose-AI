@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover">
     <meta name="description" content="面向 X 光、DICOM 与 RGB 体表图像的脊柱智能辅助筛查、量化分析和双版本报告平台。">
     <meta property="og:type" content="website">
     <meta property="og:title" content="脊见智诊 SpineInsight">
@@ -12,123 +12,62 @@
     <meta name="twitter:title" content="脊见智诊 SpineInsight">
     <meta name="twitter:description" content="脊柱智能辅助筛查、量化分析与报告平台">
     <meta name="twitter:image" content="/og.png">
-    <meta name="theme-color" content="#F7F6FC" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" content="#0B0A10" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#101012" media="(prefers-color-scheme: dark)">
     <link rel="icon" type="image/png" sizes="32x32" href="brand/favicon-32.png">
     <link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
     <title>脊见智诊 SpineInsight · 脊柱智能辅助筛查与健康管理</title>
     <script src="theme.js"></script>
     <link rel="stylesheet" href="theme.css">
     <link rel="stylesheet" href="vendor/fontawesome-free-6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="foundation.css">
     <link rel="stylesheet" href="home.css">
+    <script src="shell.js" defer></script>
     <link rel="stylesheet" href="client-downloads.css">
     <link rel="stylesheet" href="product-film.css">
 </head>
 <body class="home" data-page="home">
-    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-        <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></symbol>
-        <symbol id="i-heart" viewBox="0 0 24 24"><path d="M20.8 5.6a5 5 0 0 0-7.1 0L12 7.3l-1.7-1.7a5 5 0 0 0-7.1 7.1L12 21.5l8.8-8.8a5 5 0 0 0 0-7.1Z"/></symbol>
-        <symbol id="i-steth" viewBox="0 0 24 24"><path d="M6 3v6a4 4 0 0 0 8 0V3"/><path d="M10 13v3a5 5 0 0 0 10 0v-2"/><circle cx="20" cy="12" r="2"/></symbol>
-        <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
-        <symbol id="i-spine" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M12 6v12M9.5 8h5M9 11h6M9.5 14h5M10 17h4"/></symbol>
-        <symbol id="i-archive" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4"/></symbol>
-        <symbol id="i-report" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></symbol>
-    </svg>
-
-    <nav class="site-nav" aria-label="主导航">
-        <div class="container">
-            <a class="brand" href="#top" aria-label="脊见智诊 SpineInsight 首页">
-                <img class="brand-lockup logo-light" src="brand/lockup-light.png" alt="脊见智诊 SpineInsight" width="126" height="30">
-                <img class="brand-lockup logo-dark" src="brand/lockup-dark.png" alt="脊见智诊 SpineInsight" width="126" height="30">
-            </a>
-            <div class="site-links">
-                <a href="#features">产品能力</a>
-                <a href="#workflow">工作流程</a>
-                <a href="#product-film">产品影片</a>
-                <a href="#downloads">客户端下载</a>
-            </div>
-            <div class="nav-end">
-                <div data-theme-switch class="hide-sm"></div>
-                <div class="auth-nav">
-                    <div id="guest-actions" class="auth-nav-actions"><a class="si-btn si-btn-ghost" href="login.html">登录</a><a class="si-btn si-btn-primary" href="register.html">注册</a></div>
-                    <div id="member-actions" class="auth-nav-actions" hidden><a class="si-btn si-btn-ghost hide-sm" href="health-home.html">健康中心</a><a class="si-btn si-btn-primary" href="workspace.html">医生工作台</a><button id="account-avatar-button" class="account-avatar-button" type="button" aria-expanded="false" aria-haspopup="menu" aria-label="账号菜单"></button><div id="account-menu" class="account-menu" role="menu" hidden><div class="account-menu-head"><small>当前账号</small><strong id="account-menu-name">—</strong></div><div id="account-menu-list" class="account-menu-list"></div><a class="account-menu-action" href="health-home.html"><i class="fa-solid fa-house"></i>脊柱健康中心</a><a class="account-menu-action" href="login.html?add=1"><i class="fa-solid fa-user-plus"></i>添加账号</a><button id="account-logout" class="account-menu-action danger" type="button"><i class="fa-solid fa-arrow-right-from-bracket"></i>退出账号</button></div></div>
-                </div>
-            </div>
-        </div>
-    </nav>
-
-    <main id="top" class="container">
-        <section class="hero" aria-labelledby="hero-title">
-            <div class="hero-spine" aria-hidden="true"></div>
-            <div>
-                <span class="hero-tag"><b>脊柱健康</b>智能辅助筛查 · 量化分析 · 随访管理</span>
-                <h1 id="hero-title">从一次筛查，<br>走向<span class="grad"><span class="phrase">持续的</span><span class="phrase">脊柱健康管理</span></span></h1>
-                <p class="lead">导入 X 光、DICOM 或体表照片，自动完成关键点定位与角度测算。每一次结果都写入个人档案，趋势可回溯，结论可复核。</p>
-                <div class="hero-cta">
-                    <a class="si-btn si-btn-primary si-btn-lg" href="health-home.html"><svg class="icon"><use href="#i-heart"/></svg>进入健康中心<small>个人用户</small></a>
-                    <a class="si-btn si-btn-secondary si-btn-lg" href="workspace.html"><svg class="icon"><use href="#i-steth"/></svg>打开医生工作台</a>
-                </div>
-                <div id="member-hero-actions" class="hero-more" hidden><a href="personal-case.html">继续查看我的健康档案<svg class="icon"><use href="#i-arrow"/></svg></a></div>
-                <div class="hero-more"><a href="personal-workspace.html">个人影像检测<svg class="icon"><use href="#i-arrow"/></svg></a><a href="#downloads">下载客户端<svg class="icon"><use href="#i-arrow"/></svg></a></div>
-                <div class="trust">
-                    <span><svg class="icon"><use href="#i-check"/></svg>影像在本机处理</span>
-                    <span><svg class="icon"><use href="#i-check"/></svg>每项结论可回溯</span>
-                    <span><svg class="icon"><use href="#i-check"/></svg>医生复核闭环</span>
-                </div>
-            </div>
-
-            <div class="preview" aria-label="产品界面预览">
-                <div class="preview-window">
-                    <div class="preview-head"><svg class="icon"><use href="#i-spine"/></svg>影像测算 · 腰椎侧位 DR<span class="si-badge success">测算完成</span></div>
-                    <div class="preview-body">
-                        <div class="viewer">
-                            <div class="scan">
-                                <img src="assets/case-demo/real-dr-lateral.jpg" alt="腰椎侧位 DR 示例影像" width="1726" height="2158">
-                                <svg viewBox="0 0 100 125" preserveAspectRatio="none" aria-hidden="true">
-                                    <polyline points="59.4,20.6 50,36.9 40.6,53.1 33.1,71.3 36.9,90.6" fill="none" stroke="#B9A8FF" stroke-width=".6" stroke-dasharray="1.6 1.2" vector-effect="non-scaling-stroke"/>
-                                    <g fill="#fff" stroke="#7B4FF2" stroke-width=".5"><circle cx="59.4" cy="20.6" r="1.3"/><circle cx="50" cy="36.9" r="1.3"/><circle cx="40.6" cy="53.1" r="1.3"/><circle cx="33.1" cy="71.3" r="1.3"/><circle cx="36.9" cy="90.6" r="1.3"/></g>
-                                </svg>
-                            </div>
-                            <span class="tag">示例影像 · 界面示意</span>
-                        </div>
-                        <div class="metrics">
-                            <div class="metric"><small>腰椎前凸角 LL</small><b>43.1<em>°</em></b></div>
-                            <div class="metric"><small>骶骨倾斜角 SS</small><b>35.2<em>°</em></b></div>
-                            <div class="metric"><small>腰椎曲度指数 LCI</small><b>5.9<em>mm</em></b></div>
-                        </div>
-                    </div>
-                </div>
-                <div class="float-card" aria-hidden="true">
-                    <div class="row"><span style="color:var(--si-muted);font-size:12px">疼痛评分 · 近 4 次</span><span class="si-badge success">−2</span></div>
-                    <div class="row" style="margin-top:4px"><b style="font-size:20px">3<span style="color:var(--si-muted);font-size:13px;font-weight:500">/10</span></b><span style="color:var(--si-muted);font-size:12px">2026.08.26</span></div>
-                    <svg viewBox="0 0 200 44"><polyline points="4,8 68,14 132,26 196,36" fill="none" stroke="var(--si-primary)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><g fill="var(--si-surface)" stroke="var(--si-primary)" stroke-width="2"><circle cx="4" cy="8" r="3"/><circle cx="68" cy="14" r="3"/><circle cx="132" cy="26" r="3"/><circle cx="196" cy="36" r="3"/></g></svg>
-                </div>
-            </div>
-        </section>
-
-        <section id="features" class="section" aria-labelledby="features-title">
-            <div class="section-head">
-                <span class="eyebrow">产品能力</span>
-                <h2 id="features-title">一套流程，覆盖筛查、测算与随访</h2>
-                <p>个人用户记录与复测，医生在工作台完成测算与复核，两边的数据写入同一份病例时间线。</p>
-            </div>
-            <div class="features">
-                <article class="feature"><span class="icon-tile"><svg class="icon"><use href="#i-spine"/></svg></span><h3>影像量化测算</h3><p>支持 X 光、DICOM 与体表照片，自动定位关键点，输出前凸角、骶骨倾斜角与滑脱评估。</p></article>
-                <article class="feature"><span class="icon-tile"><svg class="icon"><use href="#i-archive"/></svg></span><h3>个人健康档案</h3><p>问卷分流、影像、动作采集与康复打卡写入同一条时间线，同类指标单独成线对比。</p></article>
-                <article class="feature"><span class="icon-tile"><svg class="icon"><use href="#i-report"/></svg></span><h3>医生版与个人版报告</h3><p>同一份结果生成两种报告：医生版保留专业参数，个人版用通俗语言说明下一步。</p></article>
-            </div>
-            <div id="workflow" class="steps" aria-label="工作流程">
-                <div class="step"><span>01</span><h3>问卷与分流</h3><p>先完成健康问卷，识别需要尽快线下评估的信号。</p></div>
-                <div class="step"><span>02</span><h3>导入影像资料</h3><p>X 光、DICOM、体表照片或步态视频，均在本机处理。</p></div>
-                <div class="step"><span>03</span><h3>测算与写入档案</h3><p>关键点与角度结果写入病例，同类指标形成趋势。</p></div>
-                <div class="step"><span>04</span><h3>复核与报告</h3><p>医生复核后导出报告，个人按计划复测与打卡。</p></div>
-            </div>
-        </section>
-
+<a class="skipper" href="#top">跳至正文</a>
+<header class="site-header"><div>
+ <a class="brand" href="index.html" aria-label="脊见智诊首页"><img class="brand-mark" src="brand/mark-96.png" alt=""><span>SpineInsight</span></a>
+ <nav aria-label="产品导航"><a href="health-home.html">健康摘要</a><a href="workspace.html">医生阅片</a><a href="gait-workspace.html">步态评估</a><a href="personal-case.html">健康档案</a></nav>
+ <div class="row"><div id="guest-actions"><a class="btn primary smallbtn" href="login.html?choose=1">进入工作区</a></div><div id="member-actions" class="auth-nav-actions" hidden><button id="account-avatar-button" class="account-avatar-button" type="button" aria-expanded="false" aria-haspopup="menu" aria-label="账号菜单"></button><div id="account-menu" class="account-menu" role="menu" hidden><div class="account-menu-head"><small>当前账号</small><strong id="account-menu-name">—</strong></div><div id="account-menu-list" class="account-menu-list"></div><a class="account-menu-action" href="health-home.html"><i class="fa-solid fa-house"></i>脊柱健康中心</a><a class="account-menu-action" href="login.html?add=1"><i class="fa-solid fa-user-plus"></i>添加账号</a><button id="account-logout" class="account-menu-action danger" type="button"><i class="fa-solid fa-arrow-right-from-bracket"></i>退出账号</button></div></div><button type="button" class="btn tiny" data-shell-menu aria-label="页面与设置"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="M2.3 12a9.7 9.7 0 1 0 19.4 0 9.7 9.7 0 1 0-19.4 0ZM7.7 12H8m3.85 0h.3M16 12h.3"/></svg></button></div>
+</div></header>
+<main id="top" class="website">
+ <section class="hero" aria-labelledby="hero-title">
+  <div class="hero-copy">
+   <h1 id="hero-title">脊见智诊</h1>
+   <p>对照脊柱影像，跟进每次随访。</p>
+   <div class="hero-links"><a href="health-home.html" class="btn primary lg">查看健康摘要</a><a href="workspace.html" class="explore">医生阅片 <svg class="ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a></div>
+  </div>
+  <div class="devices" aria-label="产品界面示例">
+    <a href="workspace.html" class="device viewer" aria-label="打开双片阅片台"><span class="bezel"><span class="screen">
+           <img class="day" src="assets/interface/viewer.png" width="1280" height="800" alt="打开双片阅片台示例" fetchpriority="high">
+           <img class="night" src="assets/interface/viewer-dark.png" width="1280" height="800" alt="" loading="lazy">
+        </span></span></a>
+    <a href="health-home.html" class="device summary" aria-label="打开健康摘要"><span class="bezel"><span class="screen">
+           <img class="day" src="assets/interface/summary.png" width="390" height="844" alt="打开健康摘要示例" fetchpriority="high">
+           <img class="night" src="assets/interface/summary-dark.png" width="390" height="844" alt="" loading="lazy">
+        </span></span></a>
+  </div>
+ </section>
+ <section id="features" class="tour site-wrap">
+  <div><h2>更多功能</h2>
+  <p id="workflow">从第一次检查到下次复查，<br class="wide">在同一份档案里查看记录。</p>
+  <a id="member-hero-actions" hidden class="explore" href="personal-case.html">继续查看我的档案 <svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>
+  <div class="row wrap"><a href="#product-film" class="explore">观看影片 <svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a><a href="#downloads" class="explore">客户端下载 <svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a></div>
+  </div>
+  <nav aria-label="更多功能"><a href="personal-case.html"><svg class="ic" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="M2.4 7.5h19.2v10.3a2.6 2.6 0 0 1-2.6 2.6H5a2.6 2.6 0 0 1-2.6-2.6ZM5.5 3.8h13M9 12h6"/></svg><span class="grow"><strong>健康档案</strong><small>按日期、检查类型和指标找回原记录。</small></span><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>
+    <a href="health-agent.html"><svg class="ic" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="M21 11c0 5-4 9-9 9a10 10 0 0 1-4-.8L3 21l1.6-5.1A9 9 0 1 1 21 11ZM8 10h8m-8 4h4"/></svg><span class="grow"><strong>档案助手</strong><small>引用档案中的记录，核对回答出处。</small></span><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>
+    <a href="personal-workspace.html"><svg class="ic" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm-2 14 5-5 4 4 4-5 5 6M7 8a1.5 1.5 0 1 0 3 0 1.5 1.5 0 0 0-3 0"/></svg><span class="grow"><strong>个人影像检测</strong><small>导入体表照片或影像，查看检测结果。</small></span><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>
+    <a href="gait-workspace.html"><svg class="ic" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="M14 4a2 2 0 1 0 0 .1M5 12l2-4 5-2 3 5 5 1M12 6l-2 8 5 2 2 6m-7-8-2 4-4 3"/></svg><span class="grow"><strong>步态评估</strong><small>查看视频、选择人物，检查采集质量。</small></span><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>
+    <a href="gait-workspace.html#capture"><svg class="ic" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3zM8 13a4 4 0 1 0 8 0 4 4 0 0 0-8 0"/></svg><span class="grow"><strong>采集终端</strong><small>连接采集设备，录制并交接行走视频。</small></span><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a></nav>
+ </section>
+ <div class="site-wrap">
         <section id="product-film" class="product-film" aria-labelledby="product-film-title">
             <div class="product-film__heading">
-                <h2 id="product-film-title"><span>看看脊见智诊</span><span>如何工作。</span></h2>
-                <p id="product-film-description">从日常记录到智能助手，完整体验尽在这部影片。</p>
+                <h2 id="product-film-title">产品影片</h2>
+                <p id="product-film-description">了解影像测算、健康记录与随访。</p>
             </div>
             <figure class="product-film__figure">
                 <div class="product-film__stage si-dark" data-film-stage data-state="ready">
@@ -232,22 +171,14 @@
                 <a href="workspace.html">继续使用网页版 <span aria-hidden="true">↗</span></a>
             </div>
         </section>
-    </main>
-    <footer class="container footer">
-        <img class="brand-lockup logo-light" src="brand/lockup-light.png" alt="脊见智诊 SpineInsight" width="109" height="26" loading="lazy">
-        <img class="brand-lockup logo-dark" src="brand/lockup-dark.png" alt="脊见智诊 SpineInsight" width="109" height="26" loading="lazy">
-        <p>本系统用于脊柱智能辅助筛查、科研展示和医生沟通辅助，不作为最终医疗诊断依据。</p>
-    </footer>
-    <script src="auth.js"></script>
-    <script>
-        (() => {
-            const nav = document.querySelector(".site-nav");
-            const update = () => nav?.classList.toggle("is-scrolled", window.scrollY > 8);
-            addEventListener("scroll", update, { passive: true });
-            update();
-        })();
-    </script>
-    <script src="client-downloads.js" defer></script>
-    <script src="product-film.js" defer></script>
-</body>
-</html>
+
+ </div>
+</main>
+<footer class="site-end"><div class="site-wrap"><div class="site-tail">
+ <span>脊见智诊仅用于辅助筛查与沟通，结果须由专业人员复核。</span>
+ <div class="row"><a href="personal-workspace.html">个人影像检测</a><a href="login.html">登录</a><a href="register.html">注册</a><button data-shell-settings type="button">显示与外观</button></div>
+</div></div></footer>
+<script src="auth.js"></script>
+<script src="client-downloads.js" defer></script>
+<script src="product-film.js" defer></script>
+</body></html>

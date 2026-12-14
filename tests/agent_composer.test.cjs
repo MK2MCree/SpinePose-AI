@@ -246,3 +246,76 @@ test('persisted full tool result takes priority over a bounded message audit sna
   assert.match(el('agent-chat-log').textContent, /完整结果/);
   assert.doesNotMatch(el('agent-chat-log').textContent, /截断摘要/);
 });
+
+test('revoking an open assistant case retires prior content, tasks and pending files',async()=>{
+  const {agent,el,storage}=setup();
+  agent.workspace.messages.push({role:'assistant',content:'old private reply'});
+  agent.render(agent.workspace);
+  agent.actionTokens.set('draft','fixture-only');
+  agent.activeRun={id:'first'};
+  storage.set('mindspine-run:case/a','first');
+  agent.attachments.push({file:file('demo.jpg'),preview:'blob:test'});
+  agent.request=async()=>{throw Object.assign(new Error('revoked'),{status:403})};
+  await agent.load();
+  assert.equal(agent.workspace,null);
+  assert.equal(agent.actionTokens.size+agent.attachments.length+storage.size,0);
+  assert.equal(agent.activeRun,null);
+  assert.doesNotMatch(el('agent-chat-log').textContent,/old private reply/);
+  assert.equal(el('agent-send-button').disabled,true);
+});
+test('a later workspace rejection wins over an older successful response',async()=>{
+  const {agent,context,el}=setup();
+  context.window.location.search='?case_id=case%2Fa';
+  let resolve;
+  agent.request=()=>new Promise(r=>{resolve=r});
+  const initial=agent.load();
+  agent.request=async()=>{throw Object.assign(new Error('revoked'),{status:403})};
+  await agent.load();
+  resolve({workspace:{case:{id:'case/a'},messages:[{role:'assistant',content:'stale reply'}]}});
+  await initial;
+  assert.equal(agent.workspace,null);
+  assert.doesNotMatch(el('agent-chat-log').textContent,/stale reply/);
+});
+test('different workspace identity never replaces the explicitly selected case',async()=>{
+  const {agent,context}=setup();
+  context.window.location.search='?case_id=case%2Fa';
+  agent.request=async()=>({workspace:{case:{id:'other'},messages:[]}});
+  await agent.load();
+  assert.equal(agent.workspace,null);
+});
+test('late task polling cannot reopen a stopped job',async()=>{
+  const {agent,timers}=setup();
+  agent.activeRun={id:'first',state:'running'};
+  let resolve;
+  agent.request=()=>new Promise(r=>{resolve=r});
+  const earlier=agent.pollRun();
+  agent.request=async()=>({run:{id:'first',state:'cancelled',steps:[]}});
+  agent.load=async()=>{};
+  await agent.stopRun();
+  resolve({run:{id:'first',state:'running',steps:[]}});
+  await earlier;
+  assert.equal(agent.activeRun,null);
+  assert.equal(timers.size,0);
+});
+test('expired confirmation reloads the server decision and drops its local handle',async()=>{
+  const {agent,context,el}=setup();
+  context.window.confirm=()=>true;
+  agent.actionTokens.set('draft','fixture-only');
+  let loads=0;
+  agent.load=async()=>{loads++};
+  agent.request=async()=>{throw Object.assign(new Error('已过期'),{status:400})};
+  await agent.confirm({id:'draft',kind:'request_clinical_review'},'fixture-only');
+  assert.equal(loads,1);
+  assert.equal(agent.actionTokens.size,0);
+  assert.match(el('agent-toast').textContent,/已过期/);
+});
+test('if sending loses access, do not restore the rejected case or its pending input',async()=>{
+  const {agent,el}=setup();
+  agent.workspace.messages=[{role:'assistant',content:'old private reply'}];
+  agent.request=async()=>{throw Object.assign(new Error('revoked'),{status:403})};
+  el('agent-chat-input').value='pending question';
+  await agent.send(event);
+  assert.equal(agent.workspace,null);
+  assert.equal(el('agent-chat-input').value,'');
+  assert.doesNotMatch(el('agent-chat-log').textContent,/old private reply/);
+});

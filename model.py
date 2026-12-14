@@ -36,6 +36,7 @@ class SpineModel:
         self.last_bbox = None
 
         self.current_angles = None
+        self.current_calibration = None
         self.current_slip_list = []
 
     def load_models(self):
@@ -181,6 +182,13 @@ class SpineModel:
             "LCA": None,
         }
         slip_list = []
+        # Do not draw millimetre labels or derive distance flags from a missing scale.
+        try:
+            scale_val = float(px_per_mm)
+        except (TypeError, ValueError, OverflowError):
+            scale_val = None
+        if scale_val is not None and (not math.isfinite(scale_val) or scale_val <= 0):
+            scale_val = None
         if result.keypoints is None or result.boxes is None or len(result.boxes) == 0:
             return annotated_frame, angles_dict, slip_list
 
@@ -289,7 +297,7 @@ class SpineModel:
                              (int(p_S1_sup[0]), int(p_S1_sup[1])), (6, 119, 217), 2)
 
                     # --- 【重要修正3】：精准执行 LCI 计算 ---
-                    if kpt_extra is not None:
+                    if kpt_extra is not None and scale_val is not None:
                         # 患者面向左，背侧在右侧，固定取右侧顶点 _tr
                         p_L1_post_sup = L1_tr
                         p_S1_post_sup = S1_tr
@@ -304,12 +312,6 @@ class SpineModel:
                                 # L3后突下沿(7号点) 到 S1与L1右顶点连线 的垂直距离
                                 num = abs((x2 - x1) * (y1 - y0) - (x1 - x0) * (y2 - y1))
                                 dist_px = num / denom
-
-                                try:
-                                    scale_val = float(px_per_mm)
-                                    if scale_val <= 0: scale_val = 1.5
-                                except:
-                                    scale_val = 1.5
 
                                 lci_mm = dist_px / scale_val
                                 angles_dict["LCI"] = round(lci_mm, 1)
@@ -334,11 +336,8 @@ class SpineModel:
             if sacrum_idx is not None: spine_sequence.append(sacrum_idx)
             total_lumbars = len(sorted_lumbars)
 
-            try:
-                scale_val = float(px_per_mm)
-                if scale_val <= 0: scale_val = 1.5
-            except:
-                scale_val = 1.5
+            if scale_val is None:
+                return annotated_frame, angles_dict, []
 
             for i in range(len(spine_sequence) - 1):
                 idx_upper, idx_lower = spine_sequence[i], spine_sequence[i + 1]
@@ -1083,7 +1082,19 @@ class SpineModel:
         else:
             patient_slip_summary = "本次图像未完成完整节段滑脱分析。"
 
-        slip_lines_for_doctor = abnormal_slips + stable_slips if slips else ["未能在有效视野内完成完整节段滑脱分析。"]
+        slip_lines_for_doctor = abnormal_slips + stable_slips
+        if not slips:
+            # No distance output is not a negative finding. Avoid derived reassurance.
+            explanation = (self.current_calibration or {}).get("reason")
+            if (self.current_calibration or {}).get("calibrated") or not explanation:
+                explanation = "没有可用的节段位移结果"
+            headline = "节段位移未测量"
+            summary_text = explanation + "。本页不作节段位移判断。"
+            doctor_impression = summary_text
+            patient_slip_summary = summary_text
+            slip_lines_for_doctor = [summary_text]
+            accent_color = (141, 92, 5)
+            next_steps = ["请保留原始文件与像素间距信息，交由专业人员核对。"]
 
         return {
             "accent_color": accent_color,

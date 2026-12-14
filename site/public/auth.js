@@ -4,6 +4,60 @@
 
     const byId = (id) => document.getElementById(id);
 
+    // Allow only fixed same-origin destinations. The server independently checks access.
+    const destinations = {
+        health: "health-home.html", work: "workspace.html", personal: "personal-workspace.html",
+        case: "personal-case.html", gait: "gait-workspace.html", agent: "health-agent.html",
+        capture: "gait-workspace.html#capture",
+    };
+    const query = new URLSearchParams(location.search);
+    let entry = Object.hasOwn(destinations, query.get("entry")) ? query.get("entry") : "";
+    const destination = () => destinations[entry] || "index.html";
+
+    function updateDestination() {
+        for (const link of document.querySelectorAll("[data-auth-link]")) {
+            const url = new URL(link.href);
+            if (entry) url.searchParams.set("entry", entry);
+            link.href = url.href;
+        }
+        const labels = {health:"个人工作区", work:"医生阅片", capture:"采集终端", personal:"个人检测", gait:"步态评估", case:"健康档案", agent:"档案助手"};
+        if (entry && byId("entry-auth")) {
+            byId("entry-auth").querySelector(".auth-sub").textContent = "验证账号后前往" + labels[entry];
+        }
+    }
+    function setupEntry() {
+        const chooser = byId("entry-choose");
+        const panel = byId("entry-auth");
+        if (!panel) return;
+        if (!chooser || query.get("choose") !== "1") {
+            updateDestination();
+            return;
+        }
+        chooser.hidden = false;
+        panel.hidden = true;
+        entry = "health";
+        const next = byId("entry-next");
+        const options = chooser.querySelectorAll("[data-entry]");
+        for (const btn of options) {
+            btn.addEventListener("click", () => {
+                entry = btn.dataset.entry;
+                for (const item of options) item.setAttribute("aria-pressed", String(item === btn));
+                next.textContent = "继续登录" + btn.querySelector("strong").textContent + "工作区";
+                updateDestination();
+            });
+        }
+        updateDestination();
+        next.addEventListener("click", () => {
+            const url = new URL(location.href);
+            url.searchParams.delete("choose");
+            url.searchParams.set("entry", entry);
+            history.replaceState(null, "", url);
+            chooser.hidden = true;
+            panel.hidden = false;
+            byId("login-username").focus();
+        });
+    }
+
     async function api(url, options = {}) {
         let response;
         try {
@@ -32,7 +86,8 @@
         if (!user || !user.username) return;
         const accounts = rememberedAccounts().filter((account) => account.id !== user.id);
         accounts.unshift({ id: user.id, username: user.username, avatar_url: user.avatar_url || null });
-        localStorage.setItem(REMEMBERED_ACCOUNTS_KEY, JSON.stringify(accounts.slice(0, MAX_REMEMBERED_ACCOUNTS)));
+        try { localStorage.setItem(REMEMBERED_ACCOUNTS_KEY, JSON.stringify(accounts.slice(0, MAX_REMEMBERED_ACCOUNTS))); }
+        catch { /* The login session remains valid if storage is unavailable. */ }
     }
 
     function initials(username) {
@@ -65,7 +120,10 @@
     }
 
     function loginUrl(username = "") {
-        return `login.html${username ? `?username=${encodeURIComponent(username)}` : ""}`;
+        const params = new URLSearchParams();
+        if (username) params.set("username", username);
+        if (entry) params.set("entry", entry);
+        return params.size ? "login.html?" + params : "login.html";
     }
 
     function renderAccountChoices(container, accounts) {
@@ -95,9 +153,16 @@
         return payload.user;
     }
 
+    const loginUrlForEntry = key => "login.html?entry=" + encodeURIComponent(key);
+
     async function initHome() {
         const guestActions = byId("guest-actions");
         const memberActions = byId("member-actions");
+        if (location.hostname.endsWith(".github.io")) {
+            const guest = guestActions?.querySelector("a");
+            if (guest) { guest.href = "health-home.html?demo=1"; guest.textContent = "查看演示"; }
+            return;
+        }
         const memberEntryActions = document.querySelectorAll("[id^='member-'][id$='-actions']");
         try {
             const user = await currentUser();
@@ -115,6 +180,10 @@
             renderAccountChoices(byId("account-menu-list"), rememberedAccounts());
             bindAccountMenu();
         } catch {
+            for (const link of document.querySelectorAll("main a[href], .site-header nav a[href]")) {
+                const hit = Object.keys(destinations).find(key => link.getAttribute("href") === destinations[key]);
+                if (hit) link.href = loginUrlForEntry(hit);
+            }
             if (guestActions) guestActions.hidden = false;
             if (memberActions) memberActions.hidden = true;
             memberEntryActions.forEach((element) => { element.hidden = true; });
@@ -135,6 +204,13 @@
             if (!menu.hidden && !menu.contains(event.target) && !button.contains(event.target)) {
                 menu.hidden = true;
                 button.setAttribute("aria-expanded", "false");
+            }
+        });
+        document.addEventListener("keydown", (event) => {
+            if (event.key === "Escape" && !menu.hidden) {
+                menu.hidden = true;
+                button.setAttribute("aria-expanded", "false");
+                button.focus();
             }
         });
         const logoutButton = byId("account-logout");
@@ -176,7 +252,7 @@
             try {
                 const payload = await api("/api/auth/login", { method: "POST", body: formData });
                 rememberAccount(payload.user);
-                window.location.href = "index.html";
+                window.location.href = destination();
             } catch (error) {
                 setMessage(message, error.message || "登录失败，请重试", "error");
                 submitButton.disabled = false;
@@ -223,7 +299,7 @@
             try {
                 const payload = await api("/api/auth/register", { method: "POST", body: formData });
                 rememberAccount(payload.user);
-                window.location.href = "index.html";
+                window.location.href = destination();
             } catch (error) {
                 setMessage(message, error.message || "注册失败，请重试", "error");
                 submitButton.disabled = false;
@@ -246,6 +322,7 @@
     window.MindSpineAuth = { api, requireUser, currentUser };
     document.addEventListener("DOMContentLoaded", () => {
         const page = document.body?.dataset.page;
+        setupEntry();
         if (page === "home") initHome();
         if (page === "login") initLogin();
         if (page === "register") initRegister();

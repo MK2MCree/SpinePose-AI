@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
-import { parseInsights, parseMembers, makeDemoInsights, csvForSeries } from "../site/browser/dashboard-model.ts";
+import { takeInitialInsights, parseInsights, parseMembers, makeDemoInsights, csvForSeries } from "../site/browser/dashboard-model.ts";
 import { InsightsClient, ApiError, request, mutateMember } from "../site/browser/dashboard-api.ts";
 
 function payload(caseId = "case-a") {
@@ -118,4 +118,41 @@ test("access changes clear legacy details only for the selected real case", () =
   assert.equal(ids.get("hub-case-title").textContent, "授权研究病例"); assert.equal(link.attributes.href, undefined);
   listeners.get("spineinsight:case-access-state")({ detail: { caseId: "case-a", state: "denied" } });
   assert.equal(ids.get("hub-case-title").textContent, "病例访问已失效");
+});
+
+test("consume the workspace snapshot exactly once and reject stale context", () => {
+  const initial = () => ({caseId:"case-a",role:"owner",demo:false,initialInsights:payload().insights});
+  const all = {start:"",end:""};
+  const ctx=initial();
+  assert.equal(takeInitialInsights(ctx,all,0).summary.total_records,2);
+  assert.equal(takeInitialInsights(ctx,all,0),null);
+  assert.equal(Object.hasOwn(ctx,"initialInsights"),false);
+  assert.equal(takeInitialInsights(initial(),{start:"2026-01-01",end:""},0),null);
+  assert.equal(takeInitialInsights(initial(),all,1),null);
+  assert.equal(takeInitialInsights({...initial(),caseId:"case-b"},all,0),null);
+  assert.equal(takeInitialInsights({...initial(),role:"researcher"},all,0),null);
+  assert.equal(takeInitialInsights({...initial(),initialInsights:{}},all,0),null);
+  const mismatch = payload(); mismatch.insights.case.id="case-b";
+  assert.throws(()=>parseInsights(mismatch),/标识不一致/);
+});
+
+test("bounded dashboard cache evicts the oldest filter and drops mismatched responses", async () => {
+  const original=globalThis.fetch;
+  try {
+    const client = new InsightsClient();
+    const signal = new AbortController().signal;
+    const requests = [];
+    let mismatch = false;
+    globalThis.fetch = async (_, options) => {
+      requests.push(options.headers);
+      return new Response(JSON.stringify(payload(mismatch ? "other" : "case-a")), {headers:{etag:'"example"'}});
+    };
+    for (let i=1;i<=9;i++) await client.load("case-a",{start:"2026-01-0"+i,end:""},signal);
+    await client.load("case-a",{start:"2026-01-01",end:""},signal);
+    assert.deepEqual(requests.at(-1),{});
+    await client.load("case-a",{start:"2026-01-09",end:""},signal);
+    assert.equal(requests.at(-1)["If-None-Match"],'"example"');
+    mismatch = true;
+    await assert.rejects(()=>client.load("case-a",{start:"",end:""},signal),/不一致/);
+  } finally { globalThis.fetch=original; }
 });

@@ -794,33 +794,57 @@ class SpineAgentStore:
             for row in rows
         ]
 
+    @staticmethod
+    def _latest_owned_case(connection, user_id):
+        return connection.execute(
+            "SELECT * FROM spine_cases WHERE owner_user_id = ? ORDER BY created_at DESC, rowid DESC LIMIT 1",
+            (user_id,),
+        ).fetchone()
+
     def ensure_default_case(self, user_id: str, title: str = "我的脊柱健康档案") -> dict[str, Any]:
         with self._connect() as connection:
-            row = connection.execute(
-                "SELECT * FROM spine_cases WHERE owner_user_id = ? ORDER BY created_at DESC, rowid DESC LIMIT 1", (user_id,)
-            ).fetchone()
+            row = self._latest_owned_case(connection, user_id)
             if row:
                 return self._row_to_case(row)
-        return self.create_case(user_id, title)
+            connection.execute("BEGIN IMMEDIATE")
+            row = self._latest_owned_case(connection, user_id)
+            if row:
+                return self._row_to_case(row)
+            case_id = self._insert_case(connection, user_id, title, "spine_exam")
+        return self.get_case(user_id, case_id)
 
     def create_case(self, user_id: str, title: str, care_scope: str = "spine_exam") -> dict[str, Any]:
+        with self._connect() as connection:
+            case_id = self._insert_case(connection, user_id, title, care_scope)
+        return self.get_case(user_id, case_id)
+
+    def _insert_case(self, connection, user_id, title, care_scope):
         clean_title = self._clean_text(title, "病例名称", 80, required=True)
         clean_scope = self._clean_text(care_scope, "病例范围", 64, required=True)
-        now = self._now()
-        case_id = self._id()
-        with self._connect() as connection:
-            connection.execute(
-                "INSERT INTO spine_cases(id, owner_user_id, title, care_scope, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
-                (case_id, user_id, clean_title, clean_scope, now, now),
-            )
-            connection.execute(
-                "INSERT INTO case_memberships(case_id, user_id, role, scopes_json, expires_at, created_at) VALUES (?, ?, 'owner', ?, NULL, ?)",
-                (case_id, user_id, self._json(["read", "write", "share", "review", "export"]), now),
-            )
-            connection.execute(
-                "INSERT INTO case_consents(case_id, external_ai_allowed, updated_at) VALUES (?, 0, ?)", (case_id, now)
-            )
-        return self.get_case(user_id, case_id)
+        now, case_id = self._now(), self._id()
+        connection.execute(
+            "INSERT INTO spine_cases(id, owner_user_id, title, care_scope, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
+            (case_id, user_id, clean_title, clean_scope, now, now),
+        )
+        connection.execute(
+            "INSERT INTO case_memberships(case_id, user_id, role, scopes_json, expires_at, created_at) VALUES (?, ?, 'owner', ?, NULL, ?)",
+            (case_id, user_id, self._json(["read", "write", "share", "review", "export"]), now),
+        )
+        connection.execute(
+            "INSERT INTO case_consents(case_id, external_ai_allowed, updated_at) VALUES (?, 0, ?)", (case_id, now)
+        )
+        return case_id
+
+    @contextmanager
+    def ledger_write(self, actor_id: str, case_id: str):
+        """Serialize authorization changes with a bounded ledger write (never inference)."""
+        with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            self._require_access(db, actor_id, case_id, write=True)
+            row = db.execute("SELECT owner_user_id FROM spine_cases WHERE id=?", (case_id,)).fetchone()
+            if row is None:
+                raise SpineAgentPermissionError("病例不存在")
+            yield row["owner_user_id"]
 
     def is_legacy_case(self, user_id: str, case_id: str) -> bool:
         """Legacy one-person entries belong only to the original owned ledger."""
@@ -846,6 +870,7 @@ class SpineAgentStore:
     def refresh_confirmation(self, user_id: str, case_id: str, action_id: str):
         token = secrets.token_urlsafe(24)
         with self._connect() as connection:
+            connection.execute("BEGIN IMMEDIATE")
             self._require_access(connection, user_id, case_id, write=True)
             row = connection.execute('SELECT * FROM agent_actions WHERE id=? AND case_id=?', (action_id, case_id)).fetchone()
             if not row or row['state'] != 'draft' or row['created_by'] != user_id:
@@ -1179,6 +1204,24 @@ class SpineAgentStore:
         )
         return thread_id
 
+    def announce_report_once(self, user_id: str, case_id: str, report_id: str, cards: list[dict]) -> None:
+        """An interrupted publish can replay its notification without duplicate messages."""
+        message_id = uuid.uuid5(uuid.NAMESPACE_URL, f"mindspine/report/{case_id}/{report_id}").hex
+        with self._connect() as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            member = self._require_access(connection, user_id, case_id, write=True)
+            if "export" not in self._load_json(member["scopes_json"], []):
+                raise SpineAgentPermissionError("当前授权不允许导出此病例")
+            if connection.execute("SELECT 1 FROM agent_messages WHERE id = ?", (message_id,)).fetchone():
+                return
+            thread_id = self._thread_for_case_unchecked(connection, case_id, user_id)
+            audit = {"answer_mode": "workflow", "report_id": report_id, "result_cards": cards}
+            connection.execute(
+                "INSERT INTO agent_messages(id,thread_id,role,content,evidence_json,audit_json,created_at) "
+                "VALUES (?,?,'assistant',?,'[]',?,?)",
+                (message_id, thread_id, "报告已生成。下载文件保留了本次病例数据快照。", self._json(audit), self._now()),
+            )
+
     def append_agent_message(
         self, user_id: str, case_id: str, role: str, content: str, evidence: Optional[list[dict[str, Any]]] = None, audit: Optional[dict[str, Any]] = None
     ) -> dict[str, Any]:
@@ -1276,12 +1319,12 @@ class SpineAgentStore:
         return {"id": job_id, "kind": kind, "state": state, "tool_id": tool_id, "tool_version": spec.version, "result": result}
 
     def confirm_action(self, user_id: str, case_id: str, action_id: str, confirmation_token: str) -> dict[str, Any]:
-        now = self._now()
         supplied_hash = hashlib.sha256(str(confirmation_token or "").encode("utf-8")).hexdigest()
         with self._connect() as connection:
             # Claim the draft and create any local result in one write transaction.
             # A Python lock in one HTTP process cannot protect another connection.
             connection.execute("BEGIN IMMEDIATE")
+            now = self._now()
             self._require_access(connection, user_id, case_id, write=True)
             row = connection.execute("SELECT * FROM agent_actions WHERE id = ? AND case_id = ?", (action_id, case_id)).fetchone()
             if row is None:
@@ -1289,10 +1332,15 @@ class SpineAgentStore:
             action = self._action_row(row, include_secret=True)
             if not hmac.compare_digest(action["confirmation_hash"], supplied_hash):
                 raise SpineAgentPermissionError("确认令牌无效")
+            if action["state"] == "cancelled":
+                raise SpineAgentValidationError("此动作已取消，请重新发起动作")
             if action["state"] != "draft":
                 return self._action_row(row)
             if action["confirmation_expires_at"] < now:
                 connection.execute("UPDATE agent_actions SET state = 'cancelled', updated_at = ? WHERE id = ?", (now, action_id))
+                # Cancellation is the only mutation on this branch. Persist it before surfacing
+                # the validation error, otherwise the connection context rolls it back to draft.
+                connection.commit()
                 raise SpineAgentValidationError("确认已过期，请重新发起动作")
             state = "confirmed"
             result: dict[str, Any] = {"confirmed_at": now}

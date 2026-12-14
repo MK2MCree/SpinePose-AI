@@ -24,7 +24,7 @@ export async function request(url: string, options: RequestInit = {}): Promise<R
 }
 export class InsightsClient {
   private cache = new Map<string, { etag: string; data: Insights }>();
-  private roles = new Map<string, string>();
+
   async load(caseId: string, range: DateRange, signal: AbortSignal): Promise<Insights> {
     const query = new URLSearchParams();
     if (range.start) query.set("start_date", range.start);
@@ -36,11 +36,21 @@ export class InsightsClient {
       if (response.status === 304) { if (!cached) throw new Error("病例缓存已失效，请重新读取。"); return cached.data; }
       const data = parseInsights(await response.json());
       if (data.case_id !== caseId) throw new Error("返回的病例与当前选择不一致，已停止显示。");
-      if (this.roles.has(caseId) && this.roles.get(caseId) !== data.case.role) this.cache.clear();
-      this.roles.set(caseId, data.case.role);
+      if (signal.aborted) throw signal.reason;
+      for (const cachedItem of this.cache.values()) {
+        if (cachedItem.data.case_id === caseId && cachedItem.data.case.role !== data.case.role) {
+          this.cache.clear();
+          break;
+        }
+      }
+      this.cache.delete(url);
       this.cache.set(url, { etag: response.headers.get("etag") || "", data });
+      if (this.cache.size > 8) {
+        const oldest = this.cache.keys().next().value;
+        if (oldest !== undefined) this.cache.delete(oldest);
+      }
       return data;
-    } catch (error) { if (error instanceof ApiError && [401, 403, 404].includes(error.status)) { this.cache.clear(); this.roles.clear(); } throw error; }
+    } catch (error) { if (error instanceof ApiError && [401, 403, 404].includes(error.status)) { this.cache.clear(); } throw error; }
   }
 }
 export async function loadMembers(caseId: string, signal: AbortSignal): Promise<MemberList> {

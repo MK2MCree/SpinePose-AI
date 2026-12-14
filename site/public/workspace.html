@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>医生工作台 · 脊见智诊 SpineInsight</title>
     <link rel="icon" type="image/png" sizes="32x32" href="brand/favicon-32.png">
     <link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
@@ -11,111 +11,153 @@
     <script src="tailwind-theme.js"></script>
     <link rel="stylesheet" href="theme.css">
     <link href="vendor/fontawesome-free-6.0.0/css/all.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=20261102-workspace">
-<script src="case-context.js?v=20260908" defer></script></head>
-<body class="bg-si-bg text-white h-screen overflow-hidden flex font-sans" data-page="workspace">
-    <div id="drag-overlay" class="fixed inset-0 bg-si-bg/90 z-[10000] hidden flex-col items-center justify-center backdrop-blur-md transition-all duration-300">
-        <div class="w-16 h-16 rounded-2xl bg-si-primary/10 border border-si-primary/20 flex items-center justify-center mb-6 animate-pulse">
-            <i class="fa-solid fa-cloud-arrow-up text-2xl text-si-primary"></i>
-        </div>
-        <h2 class="text-2xl font-bold text-white tracking-tight mb-2">松开鼠标，立即开始处理</h2>
-        <p class="text-sm text-si-muted">X 光、RGB 与 X 光图生成都支持拖拽导入</p>
-    </div>
-
-    <nav class="si-rail" aria-label="工作台导航">
-        <a class="si-rail-home" href="index.html" title="返回首页" aria-label="返回首页"><img src="brand/mark-96.png" alt="" width="30" height="39"></a>
-        <div class="flex flex-col items-center gap-1" role="tablist" aria-label="分析模式" aria-orientation="vertical">
-            <button type="button" id="tab-xray" role="tab" aria-selected="true" aria-controls="panel-xray" class="si-rail-tab is-active"><i class="fa-solid fa-x-ray" aria-hidden="true"></i>X 光测算</button>
-            <button type="button" id="tab-rgb" role="tab" aria-selected="false" aria-controls="panel-rgb" class="si-rail-tab"><i class="fa-solid fa-person" aria-hidden="true"></i>RGB 检测</button>
-            <button type="button" id="tab-pseudoct" role="tab" aria-selected="false" aria-controls="panel-pseudoct" class="si-rail-tab"><i class="fa-solid fa-layer-group" aria-hidden="true"></i>X 光图生成</button>
-        </div>
-        <a class="si-rail-link" href="gait-workspace.html?audience=doctor"><i class="fa-solid fa-person-walking" aria-hidden="true"></i>步态评估</a>
-        <span class="si-rail-spacer"></span>
-        <a class="si-rail-link" href="health-home.html"><i class="fa-solid fa-house" aria-hidden="true"></i>健康中心</a>
-    </nav>
-
-    <div class="flex-1 min-w-0 flex flex-col workspace-shell">
-        <header class="si-workbar">
-            <div class="si-crumb"><b>医生工作台</b><span aria-hidden="true">/</span><span id="workspace-crumb-mode">X 光测算</span></div>
-            <span id="static-demo-banner" class="hidden si-badge warning" title="GitHub Pages 在线版仅展示产品界面与交互设计，不会上传或处理医学影像。完整 AI 分析、X 光图生成和 PDF 报告请在本机运行。">在线展示版 · 不处理影像</span>
-            <div class="si-topbar-end"><button type="button" id="workspace-settings-toggle" class="workspace-settings-toggle si-btn si-btn-secondary" aria-controls="workspace-settings" aria-expanded="false" aria-haspopup="dialog"><i class="fa-solid fa-sliders" aria-hidden="true"></i>设置与结果</button><div data-theme-switch></div></div>
+    <link rel="stylesheet" href="foundation.css">
+    <link rel="stylesheet" href="reader-work.css">
+    <script src="case-context.js?v=20260908" defer></script>
+</head>
+<body class="reader" data-page="workspace" data-mode="xray">
+    <div id="drag-overlay" class="hidden">松开以导入影像</div>
+    <main class="workspace-viewer reader-window" aria-label="影像查看区">
+        <header class="reader-bar">
+            <div class="reader-id">
+                <button type="button" id="reader-menu-toggle" class="btn tiny r-circle" aria-label="工作区与分析模式" aria-expanded="false" aria-controls="reader-menu" title="工作区与分析模式">
+                    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2.8"/><rect x="14" y="3" width="7" height="7" rx="2.8"/><rect x="3" y="14" width="7" height="7" rx="2.8"/><rect x="14" y="14" width="7" height="7" rx="2.8"/></svg>
+                </button>
+                <nav id="reader-menu" class="si-rail" aria-label="工作台导航" aria-hidden="true">
+                    <h2>分析模式</h2>
+                    <div role="tablist" aria-label="分析模式" aria-orientation="vertical">
+                        <button type="button" id="tab-xray" role="tab" aria-selected="true" aria-controls="panel-xray" class="si-rail-tab is-active">X 光测算</button>
+                        <button type="button" id="tab-rgb" role="tab" aria-selected="false" aria-controls="panel-rgb" class="si-rail-tab">RGB 检测</button>
+                        <button type="button" id="tab-pseudoct" role="tab" aria-selected="false" aria-controls="panel-pseudoct" class="si-rail-tab">X 光图生成</button>
+                    </div>
+                    <h2>前往</h2>
+                    <a href="health-home.html">健康摘要</a>
+                    <a href="personal-case.html">健康档案</a>
+                    <a href="gait-workspace.html?audience=doctor">步态评估</a>
+                    <a href="index.html">产品首页</a>
+                    <div class="between"><span>外观</span><div data-theme-switch></div></div>
+                </nav>
+                <h1><button id="reader-study" class="study-id" aria-label="切换分析模式" aria-controls="reader-menu" aria-expanded="false">
+                    <span id="workspace-crumb-mode">医生阅片</span><small><span id="reader-caption">X 光测算</span> <i class="fa-solid fa-chevron-down"></i></small>
+                </button></h1>
+            </div>
+            <div class="reader-mode seg" role="group" aria-label="影像显示模式">
+                <button class="btn" data-view="source" aria-pressed="true">原片</button>
+                <button class="btn" data-view="annot" aria-pressed="false" disabled>标注</button>
+                <button class="btn" data-view="compare" aria-pressed="false" disabled>对照</button>
+                <button class="btn" data-view="twin" aria-pressed="false" disabled>并排</button>
+            </div>
+            <div class="reader-actions">
+                <button class="btn tiny" id="reader-info" aria-label="片源和阅片帮助" title="片源和阅片帮助"><i class="fa-regular fa-circle-question"></i></button>
+                <button class="btn tiny r-circle" id="reader-focus" aria-pressed="false" aria-label="专注阅片" title="专注阅片"><i class="fa-solid fa-expand"></i></button>
+            </div>
         </header>
-        <div class="flex flex-1 min-h-0 workspace-content">
-    <div id="workspace-settings-backdrop" class="workspace-settings-backdrop" hidden></div>
-    <aside id="workspace-settings" class="w-[340px] h-full flex flex-col glass-panel border-r border-white/10 z-10 pt-5 pb-4 px-5 overflow-y-auto custom-scrollbar shrink-0" aria-label="测算设置与结果" tabindex="-1">
-        <div class="workspace-settings-heading"><h2>设置与结果</h2><button type="button" id="workspace-settings-close" class="workspace-tool" aria-label="关闭设置与结果"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></div>
-
-        <div id="panel-xray" role="tabpanel" aria-labelledby="tab-xray" class="flex flex-col gap-4 shrink-0">
-            <div class="flex gap-2">
-                <button type="button" id="btn-import-xray-single" class="flex-1 py-2.5 bg-white/5 hover:bg-white/10 border border-white/10 rounded-lg text-sm transition-all btn-glow text-si-text-2 hover:text-white">
-                    <i class="fa-solid fa-file-import mr-2"></i>单张影像
-                </button>
-                <button type="button" id="btn-import-xray-batch" class="flex-1 py-2.5 bg-white/5 hover:bg-white/10 border border-white/10 rounded-lg text-sm transition-all btn-glow text-si-text-2 hover:text-white">
-                    <i class="fa-solid fa-folder-tree mr-2"></i>文件夹导入
-                </button>
+        <span id="static-demo-banner" class="hidden">静态展示 · 无法处理影像</span>
+        <div id="placeholder-text">
+            <span class="drop-mark"><i class="fa-regular fa-image"></i></span>
+            <h2 id="workspace-drop-title">拖入 X 光或 DICOM 影像</h2>
+            <p id="workspace-drop-hint">支持 DICOM、PNG、JPG 格式，或选择一个文件夹。</p>
+            <div class="row">
+                <button class="btn primary" data-proxy-import="single">选择影像</button>
+                <button class="btn" data-proxy-import="batch">导入文件夹</button>
             </div>
-
-            <div class="flex items-center justify-between gap-2 px-1">
-                <label for="scale-input" class="text-xs text-si-muted">比例尺（px/mm）</label>
-                <input type="number" id="scale-input" value="1.5" min="0.1" max="10" step="0.1" class="w-20 bg-black/50 border border-white/10 rounded px-2 py-1 text-sm text-center text-white focus:outline-none focus:border-si-primary font-mono">
-            </div>
-
-            <button type="button" id="btn-run-xray" class="w-full py-3 mt-1 bg-si-primary hover:bg-si-primary-hover text-si-on-primary rounded-xl text-sm font-semibold transition-all btn-glow primary-glow">
-                <i class="fa-solid fa-brain mr-2"></i>运行智能测算
-            </button>
-
-            <div class="bg-black/40 rounded-xl p-4 border border-white/5">
-                <div class="flex items-center justify-between mb-2">
-                    <div class="text-xs text-si-muted">批量朝左标准化</div>
-                    <span id="xray-batch-summary" class="text-[11px] text-si-muted">未选择文件夹</span>
-                </div>
-                <p id="xray-batch-folder-hint" class="text-[11px] text-si-text-2 leading-relaxed">导入一个文件夹后，可批量把 X 光图片统一为患者面向左侧的结果，并可保存到自选目录。</p>
-                <div class="grid grid-cols-2 gap-2 mt-3">
-                    <button type="button" id="btn-run-xray-batch-left" class="py-2.5 bg-si-primary/10 hover:bg-si-primary/20 text-si-accent border border-si-primary/30 rounded-xl text-sm font-medium transition-all btn-glow">
-                        <i class="fa-solid fa-arrows-left-right-to-line mr-2"></i>批量统一朝左
-                    </button>
-                    <button type="button" id="btn-save-xray-batch-left" class="py-2.5 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl text-sm font-medium transition-all btn-glow">
-                        <i class="fa-solid fa-download mr-2"></i>保存批量结果
-                    </button>
-                </div>
-            </div>
-
-            <div class="bg-black/40 rounded-xl p-4 border border-white/5">
-                <div class="flex items-center justify-between mb-3">
-                    <div class="text-xs text-si-muted">报告版本</div>
-                    <span class="text-[11px] text-si-muted">医生版 / 个人版</span>
-                </div>
-
-                <div class="flex items-center gap-2 bg-white/[0.02] p-1 rounded-xl border border-white/5">
-                    <button type="button" id="btn-report-doctor" class="flex-1 py-2 rounded-lg text-[12px] font-medium transition-all">医生版</button>
-                    <button type="button" id="btn-report-personal" class="flex-1 py-2 rounded-lg text-[12px] font-medium transition-all">个人版</button>
-                </div>
-
-                <p id="report-audience-hint" class="text-[11px] text-si-text-2 leading-relaxed mt-3">
-                    医生版会保留较专业的参数、节段位移和 AI 辅助印象，适合门诊阅片和病历沟通。
-                </p>
-            </div>
-
-            <div class="bg-black/40 rounded-xl p-4 border border-white/5">
-                <div class="flex items-center justify-between mb-3">
-                    <div class="text-xs text-si-muted">AI 报告润色</div>
-                    <span id="report-ai-status" class="text-[11px] text-si-muted">检测中...</span>
-                </div>
-
-                <button type="button" id="btn-report-ai" class="w-full py-2.5 rounded-xl text-sm font-medium transition-all">
-                    AI 润色：已关闭
-                </button>
-
-                <p id="report-ai-hint" class="text-[11px] text-si-text-2 leading-relaxed mt-3">
-                    AI 润色只在个人版报告中生效（由 DeepSeek 生成），可追加就医建议、就医流程、生活方式建议和风险提醒。
-                </p>
-            </div>
-
-            <button type="button" id="btn-export-pdf" class="w-full py-2.5 bg-si-success/10 hover:bg-si-success/20 text-si-success border border-si-success/30 rounded-xl text-sm font-medium transition-all btn-glow">
-                <i class="fa-solid fa-file-pdf mr-2"></i><span id="btn-export-pdf-label">导出医生版报告</span>
-            </button>
+            <p>影像将在当前服务端处理</p>
         </div>
-
+        <p id="workspace-view-help" class="sr">拖动平移，滚轮或双指缩放。聚焦画布后，方向键平移，加减键缩放，0 键或双击复位。对照模式可拖动分隔线。</p>
+        <div id="image-container" tabindex="0" role="region" aria-label="可缩放的影像画布" aria-describedby="workspace-view-help" aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight + - 0">
+            <div id="image-wrapper" data-layout="source">
+                <div id="sub-image-card" class="plate hidden">
+                    <span id="sub-image-label" class="plate-tag"></span>
+                    <div class="print"><img id="sub-image" alt="对照图" draggable="false"></div>
+                </div>
+                <div id="main-image-card" class="plate hidden">
+                    <span id="main-image-label" class="plate-tag"></span>
+                    <div class="print"><img id="main-image" alt="主视图" draggable="false"></div>
+                </div>
+                <div id="splitter" tabindex="0" role="slider" aria-label="原片与标注分隔线" aria-valuemin="0" aria-valuemax="100" aria-valuenow="34">
+                    <span><i class="fa-solid fa-chevron-left"></i><i class="fa-solid fa-chevron-right"></i></span>
+                </div>
+            </div>
+        </div>
+        <div class="r-controls">
+            <div class="r-dock" role="group" aria-label="影像显示控制">
+                <button id="workspace-zoom-out" class="btn tiny" aria-label="缩小影像" title="缩小（-）"><i class="fa-solid fa-minus"></i></button>
+                <button id="workspace-zoom-value" class="num" aria-label="适应窗口" title="适应窗口">100%</button>
+                <button id="workspace-zoom-in" class="btn tiny" aria-label="放大影像" title="放大（+）"><i class="fa-solid fa-plus"></i></button>
+                <span></span>
+                <button id="reader-adjust" class="btn tiny" aria-label="显示调节" title="显示调节" aria-controls="adjustments" aria-expanded="false"><i class="fa-solid fa-sliders"></i></button>
+                <button id="workspace-view-reset" class="btn tiny" aria-label="复位" title="复位（0）"><i class="fa-solid fa-rotate-left"></i></button>
+            </div>
+            <div id="adjustments" hidden>
+                <div class="between"><h3>显示调节</h3><button class="btn link" id="reader-adjust-reset">还原</button></div>
+                <label><span>亮度</span><input id="reader-brightness" type="range" value="100" min="50" max="160"><output for="reader-brightness">100%</output></label>
+                <label><span>对比度</span><input id="reader-contrast" type="range" value="100" min="50" max="160"><output for="reader-contrast">100%</output></label>
+                <p>仅改变显示效果。DICOM 窗宽窗位请在测算设置中调整。</p>
+            </div>
+        </div>
+        <div class="workspace-status" role="status"><span id="status-indicator"></span><span id="status-bar"></span></div>
+    </main>
+    <button id="workspace-settings-toggle" aria-controls="workspace-settings" aria-expanded="false" aria-haspopup="dialog">
+        <span class="handle"></span>
+        <span class="measure-summary">
+            <span id="reader-mobile-title">测算设置</span>
+            <span class="reader-mobile-result"><small>LL</small><strong id="mobile-ll" class="num"></strong></span>
+            <span class="reader-mobile-result"><small>SS</small><strong id="mobile-ss" class="num"></strong></span>
+            <span class="reader-mobile-result"><small>LCA</small><strong id="mobile-lca" class="num"></strong></span>
+            <i class="fa-solid fa-chevron-up"></i>
+        </span>
+    </button>
+    <div id="workspace-settings-backdrop" hidden></div>
+    <aside id="workspace-settings" class="inspector" aria-label="测算设置与结果" tabindex="-1">
+        <header class="rr-top between">
+            <h2 id="reader-heading">测算设置</h2>
+            <span id="reader-progress" class="status"></span>
+            <button id="workspace-settings-close" class="btn tiny" aria-label="收起测算设置与结果"><i class="fa-solid fa-chevron-down"></i></button>
+        </header>
+        <div class="rr-scroll">
+            <p class="footnote" id="reader-inline-status" role="status"></p>
+            <div id="metrics-xray" hidden>
+                <button type="button" class="measure" data-metric="ll"><span><strong>腰椎前凸角</strong><small>LL</small></span><span id="val-ll" class="mval num">—</span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+                <button type="button" class="measure" data-metric="ss"><span><strong>骶骨倾斜角</strong><small>SS</small></span><span id="val-ss" class="mval num">—</span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+                <button type="button" class="measure" data-metric="lca"><span><strong>腰椎曲度角</strong><small>LCA</small></span><span id="val-lca" class="mval num">—</span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+                <details class="extra-m"><summary>分段角度 <i class="fa-solid fa-chevron-down"></i></summary>
+                <button type="button" class="measure" data-metric="ll-near"><span><strong>近端角度</strong><small>L3–L4</small></span><span id="val-ll-near" class="mval num">—</span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+                <button type="button" class="measure" data-metric="ll-far"><span><strong>远端角度</strong><small>L4–L5</small></span><span id="val-ll-far" class="mval num">—</span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+                </details>
+                <button id="reader-scale" class="scale-line">
+                    <i class="fa-solid fa-ruler"></i>
+                    <span><span id="reader-scale-heading">比例尺待标定</span><small id="reader-scale-caption">已隐藏毫米值</small></span>
+                    <i class="fa-regular fa-circle-question"></i>
+                </button>
+                <button id="reader-note-toggle" class="rr-note"><span>复核备注</span><i class="fa-regular fa-pen-to-square"></i></button>
+                <button id="reader-notes" class="reviewer-note">添加备注</button>
+                <details class="extra-m"><summary>距离与节段位移 <i class="fa-solid fa-chevron-down"></i></summary>
+                    <div class="measure"><span>LCI</span><span id="val-lci" class="mval num">未测量</span></div>
+                    <div id="slip-container"></div>
+                </details>
+            </div>
+            <div id="panel-xray" role="tabpanel" aria-labelledby="tab-xray">
+                <div class="reader-import">
+                    <button id="btn-import-xray-single" class="btn">单张影像</button>
+                    <button id="btn-import-xray-batch" class="btn">文件夹导入</button>
+                </div>
+                <div class="between">
+                    <label for="scale-input">比例尺（px/mm）</label>
+                    <input type="number" id="scale-input" aria-describedby="scale-basis" value="1.5" min="0.1" max="10" step="any">
+                </div>
+                <p id="scale-basis" role="status" class="footnote">毫米换算需核对原片的等距像素间距。</p>
+                <button id="btn-run-xray" class="btn primary full lg">运行智能测算</button>
+                <details id="reader-batch" class="extra-m">
+                    <summary>批量朝左标准化 <i class="fa-solid fa-chevron-down"></i></summary>
+                    <strong id="xray-batch-summary">未选择文件夹</strong>
+                    <p id="xray-batch-folder-hint" class="footnote">导入一个文件夹后可批量统一朝左，保存到自选目录。</p>
+                    <div class="reader-import">
+                        <button id="btn-run-xray-batch-left" class="btn secondary">批量统一朝左</button>
+                        <button id="btn-save-xray-batch-left" class="btn">保存批量结果</button>
+                    </div>
+                    <div id="xray-batch-result-list"></div>
+                </details>
+            </div>
         <div id="panel-rgb" role="tabpanel" aria-labelledby="tab-rgb" class="hidden flex-col gap-4 shrink-0">
             <div class="flex gap-2">
                 <button type="button" id="btn-import-rgb-single" class="flex-1 py-2.5 bg-white/5 hover:bg-white/10 border border-white/10 rounded-lg text-sm transition-all btn-glow text-si-text-2 hover:text-white">
@@ -197,7 +239,7 @@
             <div class="bg-black/40 rounded-xl p-4 border border-white/5">
                 <div class="text-xs text-si-muted mb-2">生成说明</div>
                 <p class="text-[12px] text-si-text-2 leading-relaxed">
-                    点击左侧批量结果中的某一项后，默认显示“输入图 + X光图输出”的对照视图。
+                    点击批量结果中的某一项后，默认显示“输入图 + X光图输出”的对照视图。
                     你也可以单独查看输入图、单独查看输出图，或者分别保存它们。
                 </p>
             </div>
@@ -238,9 +280,6 @@
                 </p>
             </div>
         </div>
-
-        <div class="w-full h-px bg-gradient-to-r from-transparent via-white/10 to-transparent my-6 shrink-0"></div>
-
         <div id="batch-progress-panel" class="hidden bg-black/45 rounded-2xl border border-white/10 p-4 mb-6 shrink-0">
             <div class="flex items-center justify-between gap-3">
                 <div>
@@ -284,75 +323,6 @@
                 <input type="range" id="ww-slider" class="w-full" aria-label="窗宽 WW">
             </div>
         </div>
-
-        <div class="grid grid-cols-4 gap-2 mb-6 shrink-0">
-            <button type="button" id="btn-mirror" class="flex flex-col items-center justify-center gap-1 py-3 bg-white/5 hover:bg-white/10 rounded-lg text-xs text-si-muted hover:text-white transition-all group">
-                <i class="fa-solid fa-arrows-left-right text-sm group-hover:scale-110 transition-transform"></i>镜像
-            </button>
-            <button type="button" id="btn-swap-images" class="flex flex-col items-center justify-center gap-1 py-3 bg-white/5 hover:bg-white/10 rounded-lg text-xs text-si-muted hover:text-white transition-all group">
-                <i class="fa-solid fa-exchange-alt text-sm group-hover:scale-110 transition-transform"></i>对比
-            </button>
-            <button type="button" id="btn-save-image" class="flex flex-col items-center justify-center gap-1 py-3 bg-white/5 hover:bg-white/10 rounded-lg text-xs text-si-muted hover:text-white transition-all group">
-                <i class="fa-solid fa-download text-sm group-hover:scale-110 transition-transform"></i>存图
-            </button>
-            <button type="button" id="btn-clear" class="flex flex-col items-center justify-center gap-1 py-3 bg-si-danger/10 hover:bg-si-danger/20 text-si-danger rounded-lg text-xs transition-all group">
-                <i class="fa-solid fa-trash text-sm group-hover:scale-110 transition-transform"></i>清空
-            </button>
-        </div>
-
-        <div class="mt-auto metric-card bg-gradient-to-b from-white/[0.04] to-transparent border border-white/10 rounded-2xl p-5 relative overflow-hidden shrink-0">
-            <div class="absolute top-0 right-0 w-32 h-32 bg-si-primary rounded-full filter blur-[60px] opacity-10 pointer-events-none text-si-on-primary"></div>
-
-            <div id="metrics-xray" class="block">
-                <h3 class="text-[10px] font-semibold text-si-muted mb-4 flex items-center gap-2">
-                    <i class="fa-solid fa-angle-right text-si-primary"></i> 曲度测算
-                </h3>
-
-                <div class="grid grid-cols-4 gap-2 text-center mb-3">
-                    <div class="bg-black/40 rounded-lg py-2 px-1 border border-white/5">
-                        <div class="text-[10px] text-si-muted font-medium">LL</div>
-                        <div id="val-ll" class="text-[18px] font-semibold tracking-tighter text-si-muted leading-none mt-2 whitespace-nowrap">--<span class="text-[12px] ml-0.5 opacity-70">°</span></div>
-                    </div>
-                    <div class="bg-black/40 rounded-lg py-2 px-1 border border-white/5">
-                        <div class="text-[10px] text-si-muted font-medium">SSA</div>
-                        <div id="val-ss" class="text-[18px] font-semibold tracking-tighter text-si-muted leading-none mt-2 whitespace-nowrap">--<span class="text-[12px] ml-0.5 opacity-70">°</span></div>
-                    </div>
-                    <div class="bg-black/40 rounded-lg py-2 px-1 border border-white/5">
-                        <div class="text-[9px] text-si-muted font-medium leading-tight">Harrison A</div>
-                        <div id="val-lca" class="text-[18px] font-semibold tracking-tighter text-si-muted leading-none mt-2 whitespace-nowrap">--<span class="text-[12px] ml-0.5 opacity-70">°</span></div>
-                    </div>
-                    <div class="bg-black/40 rounded-lg py-2 px-1 border border-white/5">
-                        <div class="text-[10px] text-si-muted font-medium">LCI</div>
-                        <div id="val-lci" class="text-[18px] font-semibold tracking-tighter text-si-muted leading-none mt-2 whitespace-nowrap">--<span class="text-[11px] ml-0.5 opacity-70">mm</span></div>
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-2 gap-2 mb-6">
-                    <div class="bg-black/30 rounded-lg py-2.5 px-3 border border-white/5">
-                        <div class="text-[10px] text-si-muted font-medium tracking-wide">近端角 L3-L4</div>
-                        <div id="val-ll-near" class="text-[16px] font-semibold tracking-tight text-si-muted leading-none mt-2 whitespace-nowrap">--<span class="text-[11px] ml-0.5 opacity-70">°</span></div>
-                    </div>
-                    <div class="bg-black/30 rounded-lg py-2.5 px-3 border border-white/5">
-                        <div class="text-[10px] text-si-muted font-medium tracking-wide">远端角 L4-L5</div>
-                        <div id="val-ll-far" class="text-[16px] font-semibold tracking-tight text-si-muted leading-none mt-2 whitespace-nowrap">--<span class="text-[11px] ml-0.5 opacity-70">°</span></div>
-                    </div>
-                </div>
-
-                <h3 class="text-[10px] font-semibold text-si-muted mb-3 flex items-center gap-2">
-                    <i class="fa-solid fa-triangle-exclamation text-si-primary"></i> 滑脱检测
-                </h3>
-                <div id="slip-container" class="min-h-[40px] bg-black/40 rounded-lg p-3 border border-white/5 mb-4">
-                    <p class="opacity-50 text-[10px] text-center mt-1">等待扫描...</p>
-                </div>
-
-                <h3 class="text-[10px] font-semibold text-si-muted mb-3 flex items-center gap-2">
-                    <i class="fa-solid fa-folder-open text-si-primary"></i> 批量朝左结果
-                </h3>
-                <div id="xray-batch-result-list" class="max-h-[220px] overflow-y-auto custom-scrollbar bg-black/40 rounded-lg p-3 border border-white/5">
-                    <p class="opacity-50 text-[10px] text-center mt-1">等待文件夹导入...</p>
-                </div>
-            </div>
-
             <div id="metrics-rgb" class="hidden">
                 <h3 class="text-[10px] font-semibold text-si-muted mb-4 flex items-center gap-2">
                     <i class="fa-solid fa-crosshairs text-si-primary"></i> RGB 检测结果
@@ -435,88 +405,84 @@
                     <p class="opacity-50 text-[10px] text-center mt-1">等待导入...</p>
                 </div>
             </div>
+            <div class="reader-tools">
+                <button id="btn-mirror" aria-pressed="false"><i class="fa-solid fa-arrows-left-right"></i>镜像</button>
+                <button id="btn-swap-images"><i class="fa-solid fa-exchange-alt"></i>交换</button>
+                <button id="btn-save-image"><i class="fa-solid fa-download"></i>存图</button>
+                <button id="btn-clear"><i class="fa-regular fa-trash-can"></i>清空</button>
+            </div>
         </div>
+        <footer class="rr-foot" id="reader-footer" hidden>
+            <button class="btn primary full lg" id="reader-check-toggle">核对结果</button>
+            <button class="btn link full" id="reader-preview"><i class="fa-regular fa-file-lines"></i>预览报告</button>
+            <p class="footnote" id="reader-footnote">仅供专业复核</p>
+        </footer>
     </aside>
 
-    <main class="flex-1 relative flex items-center justify-center p-8 si-dark si-viewer min-w-0 workspace-viewer" aria-label="影像查看区">
-        <div class="workspace-viewer-tools" role="group" aria-label="影像缩放控制">
-            <button type="button" id="workspace-zoom-out" class="workspace-tool" aria-label="缩小影像" title="缩小（-）"><i class="fa-solid fa-minus" aria-hidden="true"></i></button>
-            <output id="workspace-zoom-value" aria-label="影像缩放比例">100%</output>
-            <button type="button" id="workspace-zoom-in" class="workspace-tool" aria-label="放大影像" title="放大（+）"><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
-            <button type="button" id="workspace-view-reset" class="workspace-tool workspace-tool-label" title="复位（0）"><i class="fa-solid fa-expand" aria-hidden="true"></i>复位</button>
+    <dialog id="reader-help" aria-labelledby="reader-help-title">
+        <header class="sheet-head"><h2 id="reader-help-title">片源与显示</h2><button class="btn tiny" data-dismiss aria-label="关闭"><i class="fa-solid fa-xmark"></i></button></header>
+        <div class="modal-body">
+            <p id="reader-origin"></p>
+            <p id="reader-dimensions" class="muted"></p>
+            <p>滚轮或双指缩放，拖动平移。焦点在画布时可按方向键移动，按加减键缩放，按 0 或双击复位。</p>
+            <p>“对照”只在同一来源、同像素尺寸的测算图上启用。拖动分隔线或按左右方向键查看标注。镜像和显示调节不修改原始数据。</p>
         </div>
-        <p id="workspace-view-help" class="sr-only">拖动或单指平移，滚轮或双指缩放。聚焦阅片区后，方向键平移，加减键缩放，0 键复位。双击也可复位。</p>
-        <div id="placeholder-text" class="absolute inset-0 z-20 flex items-center justify-center pointer-events-none">
-            <div class="si-dropzone pointer-events-auto">
-                <span class="si-dropzone-icon"><i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i></span>
-                <h2 id="workspace-drop-title">拖入 X 光或 DICOM 影像</h2>
-                <p id="workspace-drop-hint">支持 DICOM、PNG、JPG 格式，也可以导入整个文件夹批量处理。<br>影像只在本机分析，不会上传到外部服务。</p>
-                <div class="flex flex-wrap justify-center gap-2.5 mt-1">
-                    <button type="button" class="si-btn si-btn-primary" data-proxy-import="single"><i class="fa-solid fa-image" aria-hidden="true"></i>选择影像</button>
-                    <button type="button" class="si-btn si-btn-secondary" data-proxy-import="batch"><i class="fa-solid fa-folder-open" aria-hidden="true"></i>导入文件夹</button>
-                </div>
-                <div class="si-kbd-row"><span><kbd>滚轮 / 双指</kbd>缩放</span><span><kbd>拖动</kbd>平移</span><span><kbd>双击 / 0</kbd>复位</span></div>
+    </dialog>
+
+    <dialog id="reader-detail" aria-labelledby="reader-detail-title">
+        <header class="sheet-head"><h2 id="reader-detail-title">读数</h2><button class="btn tiny" data-dismiss aria-label="关闭"><i class="fa-solid fa-xmark"></i></button></header>
+        <div class="modal-body">
+            <strong id="reader-detail-value"></strong>
+            <p id="reader-detail-description" class="muted"></p>
+        </div>
+    </dialog>
+
+    <dialog id="reader-note" aria-labelledby="reader-note-title">
+        <header class="sheet-head"><h2 id="reader-note-title">复核备注</h2><button class="btn tiny" data-dismiss aria-label="关闭"><i class="fa-solid fa-xmark"></i></button></header>
+        <div class="modal-body">
+            <label for="reader-note-field" class="footnote">仅在本片当前页面保留，不写入报告。请勿填写身份信息。</label>
+            <textarea id="reader-note-field" rows="4" maxlength="300" autofocus></textarea>
+        </div>
+        <footer><button class="btn plain" data-dismiss>取消</button><button class="btn primary" id="reader-note-save">保留备注</button></footer>
+    </dialog>
+
+    <dialog id="reader-check" aria-labelledby="reader-check-title">
+        <header class="sheet-head"><h2 id="reader-check-title">核对结果</h2><button class="btn tiny" data-dismiss aria-label="关闭"><i class="fa-solid fa-xmark"></i></button></header>
+        <div class="modal-body">
+            <p id="reader-check-source"></p>
+            <div class="checkstack">
+                <label><input id="reader-check-image" type="checkbox">我已核对影像来源、朝向和标注。</label>
+                <label><input id="reader-check-scale" type="checkbox">我已确认比例尺状态和毫米值的使用范围。</label>
             </div>
+            <p class="context" id="reader-check-basis"></p>
+            <p class="footnote">核对结果仅在本页生效。重新测算、调整窗宽窗位或修改备注后需重新核对。</p>
         </div>
+        <footer><button class="btn plain" id="reader-undo">撤回核对</button><button class="btn primary" id="reader-confirm" disabled>完成核对</button></footer>
+    </dialog>
 
-        <div id="image-container" class="w-full h-full relative flex items-center justify-center z-10 overflow-hidden cursor-grab active:cursor-grabbing" tabindex="0" role="region" aria-label="可缩放的影像画布" aria-describedby="workspace-view-help" aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight + - 0">
-            <div id="image-wrapper" class="relative flex items-center justify-center gap-6 transform-gpu">
-                <div id="main-image-card" class="hidden relative">
-                    <div id="main-image-label" class="hidden absolute top-3 left-3 px-3 py-1 rounded-full bg-black/65 border border-white/10 text-[11px] text-white z-10 backdrop-blur-md">
-                        主视图
-                    </div>
-                    <img id="main-image" src="" class="max-w-[70vw] max-h-[85vh] object-contain rounded-xl shadow-si-3 border border-white/10 pointer-events-none bg-black/30" alt="主视图" draggable="false">
-                </div>
-
-                <div id="sub-image-card" class="hidden relative">
-                    <div id="sub-image-label" class="hidden absolute top-3 left-3 px-3 py-1 rounded-full bg-black/65 border border-white/10 text-[11px] text-white z-10 backdrop-blur-md">
-                        对照图
-                    </div>
-                    <img id="sub-image" src="" class="max-w-[32vw] max-h-[85vh] object-contain rounded-xl shadow-si-3 border border-white/10 opacity-90 transition-opacity duration-300 pointer-events-none bg-black/30" alt="对照图" draggable="false">
-                </div>
+    <dialog id="reader-report" aria-labelledby="reader-report-title">
+        <header class="sheet-head"><h2 id="reader-report-title">报告预览</h2><button class="btn tiny" data-dismiss aria-label="关闭"><i class="fa-solid fa-xmark"></i></button></header>
+        <div class="modal-body">
+            <div class="seg" role="group" aria-label="报告版本">
+                <button id="btn-report-doctor">医生版</button><button id="btn-report-personal">个人版</button>
             </div>
+            <p class="footnote" id="report-audience-hint"></p>
+            <section class="paper">
+                <h3 id="reader-report-heading">X 光测算</h3>
+                <dl id="reader-report-metrics" class="keylist"></dl>
+                <p id="reader-report-basis" class="footnote"></p>
+            </section>
+            <div id="reader-ai">
+                <div class="between"><strong>AI 解读</strong><span id="report-ai-status"></span></div>
+                <button id="btn-report-ai">AI 解读</button><p id="report-ai-hint" class="footnote"></p>
+            </div>
+            <p id="reader-report-status" role="status" class="footnote"></p>
         </div>
-
-        <div class="absolute bottom-0 inset-x-0 flex items-center gap-3 h-10 px-4 border-t border-white/10 text-[12px] text-si-muted z-20 workspace-status">
-            <span id="status-indicator" class="w-2 h-2 rounded-full bg-si-muted transition-colors duration-300"></span>
-            <span id="status-bar" role="status" aria-live="polite">就绪，等待导入影像</span>
-            <span class="ml-auto si-num workspace-model-label">模型 MS-CORE 2.4 · 本机推理</span>
-        </div>
-    </main>
-        </div>
-    </div>
-
+        <footer><button class="btn primary" id="reader-go-check">去核对</button><button id="btn-export-pdf" class="btn primary" hidden><span id="btn-export-pdf-label">导出医生版报告</span></button></footer>
+    </dialog>
     <script src="auth.js"></script>
-    <script src="workspace-controls.js?v=20261102" defer></script>
-    <script src="app.js?v=20261102-workspace" defer></script>
-    <script>
-        // Breadcrumb, empty-state copy and the drop-zone buttons follow the active analysis mode.
-        (() => {
-            const modes = {
-                "tab-xray": { single: "btn-import-xray-single", batch: "btn-import-xray-batch", title: "拖入 X 光或 DICOM 影像", hint: "支持 DICOM、PNG、JPG 格式，也可以导入整个文件夹批量处理。" },
-                "tab-rgb": { single: "btn-import-rgb-single", batch: "btn-import-rgb-batch", title: "拖入体表 RGB 照片", hint: "单人侧面全身照片效果最好；支持 JPG、PNG，也可以选择整个文件夹。" },
-                "tab-pseudoct": { single: "btn-import-pseudoct-single", batch: "btn-import-pseudoct-batch", title: "拖入体表照片生成 X 光图", hint: "生成结果是算法可视化，不是原始 X 光；可一键送入 X 光测算复核。" },
-            };
-            const activeTab = () => document.querySelector('[role="tab"][aria-selected="true"]')?.id || "tab-xray";
-            const sync = () => {
-                const tab = document.getElementById(activeTab());
-                const mode = modes[activeTab()];
-                const crumb = document.getElementById("workspace-crumb-mode");
-                if (crumb && tab) crumb.textContent = tab.textContent.trim();
-                if (!mode) return;
-                document.getElementById("workspace-drop-title").textContent = mode.title;
-                document.getElementById("workspace-drop-hint").innerHTML = `${mode.hint}<br>影像只在本机分析，不会上传到外部服务。`;
-            };
-            document.addEventListener("click", (event) => {
-                const proxy = event.target.closest("[data-proxy-import]");
-                if (proxy) {
-                    document.getElementById(modes[activeTab()]?.[proxy.dataset.proxyImport])?.click();
-                    return;
-                }
-                if (event.target.closest('[role="tab"]')) setTimeout(sync, 0);
-            });
-            document.addEventListener("DOMContentLoaded", sync);
-        })();
-    </script>
+    <script src="workspace-controls.js?v=20261214" defer></script>
+    <script src="reader-work.js" defer></script>
+    <script src="app.js?v=20261214" defer></script>
 </body>
 </html>

@@ -79,11 +79,19 @@ try {
   await login(owner, base, "fixture_owner");
   const page = await owner.newPage();
   const caseUrl = `${base}/health-home.html?mode=real&case_id=${metadata.case_id}`;
+  const initialReads = { workspace: 0, insights: 0 };
+  page.on("request", request => {
+    const pathname = new URL(request.url()).pathname;
+    if (pathname.endsWith("/workspace")) initialReads.workspace += 1;
+    if (pathname.endsWith("/insights")) initialReads.insights += 1;
+  });
   await page.goto(caseUrl);
   await readyData(page, 5);
   assert.equal(await page.locator(".hd-summary dd").nth(1).textContent(), "4");
   await page.locator('select').first().waitFor();
   await readyChart(page);
+  assert.deepEqual(initialReads, { workspace: 1, insights: 0 }, "first render must reuse workspace insights");
+  assert.equal(await page.evaluate(() => Boolean(window.MindSpineDashboardContext?.initialInsights)), false);
   for (const width of [390, 768, 1440]) await checkViewport(page, "real", width);
   await page.locator('[data-theme-option="light"]').click();
   await page.waitForFunction(() => document.documentElement.dataset.theme === "light");

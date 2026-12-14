@@ -1,0 +1,16 @@
+{
+  "name": "spineinsight-terminal-style-build",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Pinned build-only dependencies for the terminal's original Tailwind 3 pages.",
+  "engines": {"node": ">=18"},
+  "scripts": {
+    "build": "node ../build-styles.cjs",
+    "check": "node ../build-styles.cjs --check"
+  },
+  "devDependencies": {
+    "autoprefixer": "10.4.21",
+    "postcss": "8.5.6",
+    "tailwindcss": "3.4.17"
+  }
+}

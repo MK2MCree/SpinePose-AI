@@ -24,6 +24,53 @@
     document.head.append(script);
     for (const logo of document.querySelectorAll('[data-capture-src]')) logo.src = logo.dataset.captureSrc;
   }
+  document.body.classList.toggle('record-mode', requestedMode === 'gait');
+  const duration = () => Number($('durationSetting').value) || 10;
+  const delay = () => Number($('timerSetting').value) || 3;
+  function displaySettings() {
+    const gait = state.mode === 'gait';
+    $('durationRow').hidden = !gait || previewOnly;
+    $('timerRow').hidden = previewOnly;
+    const label = state.frameAt ? $('liveFrame').naturalWidth + ' × ' + $('liveFrame').naturalHeight : '等待画面';
+    const details = label + (gait ? '　 | 　' + duration() + ' 秒' : '');
+    if ($('sensorSize').textContent !== details) {
+      $('sensorSize').textContent = details;
+      $('currentFormat').textContent = '预览画面　' + label;
+    }
+  }
+  function applySettings() {
+    const gait = state.mode === 'gait';
+    if (!state.busy && !previewOnly) {
+      $('captureAction').textContent = gait ? `开始 ${duration()} 秒录像` : '开始拍照';
+      $('capturePrompt').textContent = `点击后进行 ${delay()} 秒倒计时`;
+      const lines = gait
+        ? ['画面中只保留被测者，头部到双脚完整可见。', '按平时的步速自然行走，避免遮挡与出画。', `倒计时后开始录像，最长 ${duration()} 秒。`]
+        : ['侧身面对镜头，头部到双脚完整入镜。', '自然站立，双臂放松。', '倒计时期间保持姿势不动。'];
+      showGuide(lines);
+    }
+    displaySettings();
+  }
+  function showGuide(lines) {
+    $('guideList').replaceChildren(...lines.map(text => {
+      const li = document.createElement('li');
+      li.textContent = text;
+      return li;
+    }));
+  }
+  function setGrid(show) {
+    $('gridSetting').checked = show;
+    $('gridLines').hidden = !show;
+    $('toggleGrid').setAttribute('aria-pressed', String(show));
+  }
+  $('toggleGrid').addEventListener('click', () => setGrid($('gridLines').hidden));
+  $('gridSetting').addEventListener('change', () => setGrid($('gridSetting').checked));
+  $('durationSetting').addEventListener('change', applySettings);
+  $('timerSetting').addEventListener('change', applySettings);
+  $('guideButton').addEventListener('click', () => $('guide').showModal());
+  $('cameraOptions').addEventListener('click', () => $('settings').showModal());
+  $('guideClose').addEventListener('click', () => $('guide').close());
+  $('settingsClose').addEventListener('click', () => $('settings').close());
+
   let sessionRefresh = null;
   const errorMessages = {
     recording_busy: '另一个会话正在录像，或仍有片段处理中。请稍后再试。',
@@ -119,6 +166,11 @@
   function show(view) {
     if (state.view === 'capture' && view !== 'capture') stopPreview();
     state.view = view;
+    document.body.classList.toggle('taking-picture', view === 'capture');
+    if (view !== 'capture') {
+      if ($('guide').open) $('guide').close();
+      if ($('settings').open) $('settings').close();
+    }
     document.querySelectorAll('[data-screen]').forEach(element => { element.hidden = element.dataset.screen !== view; });
     $('accountArea').hidden = !state.user || embedded;
     $('accountName').textContent = state.user?.username || '';
@@ -169,6 +221,11 @@
   }
 
   function renderHealth() {
+    if (state.view === 'capture') {
+      displaySettings();
+      $('cameraOptions').disabled = state.busy;
+      $('guideButton').disabled = state.busy;
+    }
     if (previewOnly) {
       const live = Boolean(state.frameAt && clock() - state.frameAt < 2200);
       const title = live ? '终端摄像头实时预览 · 已显示画面' : '终端摄像头实时预览';
@@ -246,6 +303,10 @@
         const previous = state.previewUrl;
         state.previewUrl = nextUrl; nextUrl = null;
         state.frameAt = clock();
+        if (image.naturalHeight && state.ratio !== image.naturalWidth / image.naturalHeight) {
+          state.ratio = image.naturalWidth / image.naturalHeight;
+          $('frameBounds').style.setProperty('--frame-ratio', state.ratio);
+        }
         if (previous) URL.revokeObjectURL(previous);
       } catch {
         if (nextUrl) URL.revokeObjectURL(nextUrl);
@@ -270,11 +331,9 @@
     $('captureStep').textContent = gait ? '步态视频采集' : '体态图像采集';
     $('captureTitle').textContent = gait ? '留出行走空间，准备录像' : '调整站位，准备拍摄';
     $('guideTitle').textContent = gait ? '按平时的步速行走' : '放松，自然站立';
-    const lines = gait ? ['仅被测者进入画面，头部到双脚完整可见。', '沿镜头前方自然行走，避免遮挡与出画。', '保持平常步速，连续完成 10 秒录像。'] : ['侧身面对镜头，头部到双脚完整入镜。', '自然站立，双臂放松。', '倒计时期间保持姿势不动。'];
-    $('guideList').replaceChildren(...lines.map(text => { const li = document.createElement('li'); li.textContent = text; return li; }));
+    applySettings();
+    $('recordTime').textContent = '00:00';
     $('framingGuide').hidden = gait;
-    $('captureAction').textContent = gait ? '开始 10 秒录像' : '开始拍照';
-    $('capturePrompt').textContent = '点击后进行 3 秒倒计时';
     $('captureBack').textContent = state.media ? '返回已拍内容' : embedded ? '取消' : '返回首页';
     show('capture');
     checkStatus();
@@ -296,8 +355,9 @@
     $('reviewKind').textContent = gait ? '步态视频' : '体态图像';
     $('reviewTitle').textContent = gait ? '全程清晰、行走自然吗？' : '画面清晰、全身入镜吗？';
     $('retake').textContent = gait ? '重新录像' : '重新拍照';
-    $('useMedia').textContent = gait ? '使用视频' : '使用照片';
-    $('reviewMessage').textContent = '';
+    $('useMedia').textContent = embedded ? (gait ? '使用视频' : '使用照片') : '结束并返回';
+    if (!embedded) $('reviewHome').hidden = true;
+    $('reviewMessage').textContent = embedded ? '' : '独立取景不会保存。请从工作台进入采集，才能交给工作台分析。';
     show('review');
   }
 
@@ -310,8 +370,8 @@
       const recording = result.recording;
       if (!recording || recording.id !== id) throw new RequestError('未找到本次录像，请重新采集。');
       if (recording.state === 'error') { state.recordingId = null; throw new RequestError(recording.error || '录像中断，请确认摄像头连接后重新录制。'); }
-      const seconds = Number.isFinite(recording.durationSeconds) ? Math.max(0, Math.min(10, recording.durationSeconds)) : 0;
-      $('recordTime').textContent = `${String(Math.floor(seconds)).padStart(2, '0')} / 10 秒`;
+      const seconds = Number.isFinite(recording.durationSeconds) ? Math.max(0, Math.min(duration(), recording.durationSeconds)) : 0;
+      $('recordTime').textContent = `00:${String(Math.floor(seconds)).padStart(2, '0')}`;
       $('recordIndicator').hidden = recording.state !== 'recording';
       if (recording.state === 'preparing') $('capturePrompt').textContent = '正在准备录像，请保持站位';
       else if (recording.state === 'recording') $('capturePrompt').textContent = '正在录像，请自然行走';
@@ -338,7 +398,7 @@
     const flow = ++state.flow;
     renderHealth(); $('brandHome').disabled = true;
     try {
-      for (let value = 3; value > 0; value--) {
+      for (let value = delay(); value > 0; value--) {
         if (!alive(flow)) return;
         if (!cameraFresh() || clock() - state.frameAt > 2200) throw new RequestError('摄像头已断流，请恢复连接后再拍摄。');
         $('countdown').hidden = false; $('countdown').textContent = String(value);
@@ -346,12 +406,13 @@
       }
       $('countdown').hidden = true;
       if (!alive(flow)) return;
+      if (!cameraFresh() || !state.frameAt || clock() - state.frameAt > 2200) throw new RequestError('摄像头已断流，请恢复连接后再拍摄。');
       if (state.mode === 'rgb') {
         const blob = await request('/camera/snapshot', {method: 'POST'}, {binary: true});
         if (!alive(flow)) return;
         keepMedia(blob, 'rgb'); review();
       } else {
-        const recording = await request('/camera/record/start', json({durationSeconds: 10}));
+        const recording = await request('/camera/record/start', json({durationSeconds: duration()}));
         if (!recording.id) throw new RequestError('录像未能开始，请重试。');
         state.recordingId = recording.id;
         await fetchRecording(recording.id, flow);
@@ -400,7 +461,9 @@
 
   async function bootstrap() {
     if (previewOnly) {
-      $('captureStep').textContent = '摄像头实时预览';
+      $('captureStep').textContent = '采集终端';
+      $('guideTitle').textContent = '手机遥控拍摄';
+      showGuide(['在已连接的手机上打开终端控制，开启摄像头。', '用网格辅助构图，在手机上拍照或录像。', '完成后可在终端素材库预览，并导入工作台。']);
       $('captureTitle').textContent = '摄像头实时预览';
       $('captureBack').textContent = '返回工作台';
       $('capturePrompt').textContent = '拍照和录像请使用手机端「终端控制」。';

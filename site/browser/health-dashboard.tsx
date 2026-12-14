@@ -14,7 +14,7 @@ class ChartBoundary extends Component<{ children: ReactNode }, { failed: boolean
   render() { return this.state.failed ? <p className="hd-empty" role="status">图表未能载入，可继续查看下方数据表或刷新页面。</p> : this.props.children; }
 }
 function localDate(date: Date) { return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`; }
-function displayDate(value: string) { const date = new Date(value); return Number.isFinite(date.getTime()) ? date.toLocaleString("zh-CN", { year: "numeric", month: "2-digit", day: "2-digit" }) : value; }
+function displayDate(value: string) { const date = new Date(value); return Number.isFinite(date.getTime()) ? date.toLocaleString("zh-CN", { year: "numeric", month: "2-digit", day: "2-digit", timeZone: value.length === 10 ? "UTC" : undefined }) : value; }
 function download(series: TrendSeries, demo: boolean) {
   const url = URL.createObjectURL(new Blob([csvForSeries(series, demo)], { type: "text/csv;charset=utf-8" }));
   const anchor = document.createElement("a"); anchor.href = url; anchor.download = `${demo ? "演示-" : ""}病例指标-${localDate(new Date())}.csv`; anchor.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);

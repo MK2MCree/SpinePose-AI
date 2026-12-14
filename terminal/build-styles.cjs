@@ -37,7 +37,8 @@ const files = [...sources(path.join(projectRoot, 'web')), ...sources(path.join(_
 
 // Complete classes inside JS strings/conditionals are scanned normally. This
 // legacy unit-size template is assembled at runtime and needs explicit values.
-const safelist = ['text-[11px]', 'text-[12px]'];
+// Retain baseline terminal classes even after full pages switch to standalone CSS.
+const safelist = ['text-[11px]', 'text-[12px]', 'bg-si-bg', 'text-si-primary', 'bg-white/5'];
 const knownDynamicClasses = new Map([['web/app1.js', new Set(['text-[${unitSize}]'])]]);
 const partialUtility = /(?:[a-z-]+:)*(?:bg|text|border|ring|shadow|grid-cols|col-span|row-span|w|h|opacity|duration|delay|z)-[^\s"'`<>]*\$\{[^}]+\}[^\s"'`<>]*/g;
 for (const file of files) {

@@ -11,6 +11,8 @@ temp_uploads/
 __pycache__/
 *.py[cod]
 generated/
+!site/app/generated/
+!site/app/generated/**
 generated_results/
 
 # Private / generated competition material

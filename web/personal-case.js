@@ -11,6 +11,7 @@ const personalCaseApp = {
     },
 
     init() {
+        this.setupArchive();
         this.bindClick("btn-case-edit-profile", () => this.openModal("profile"));
         this.bindClick("btn-case-new-clinical", () => this.openModal("clinical"));
         this.bindClick("btn-case-new-checkin", () => this.openModal("checkin"));
@@ -36,6 +37,7 @@ const personalCaseApp = {
         this.el("case-filter-tabs")?.addEventListener("click", (event) => {
             const button = event.target.closest("button[data-filter]");
             if (!button) return;
+            this.drill = false;
             this.activeFilter = button.dataset.filter;
             this.renderEntries();
         });
@@ -73,18 +75,69 @@ const personalCaseApp = {
         return data;
     },
 
+    unavailable() {
+        this.data = null;
+        this.agentWorkspace = null;
+        Followup.clearDialogs();
+        this.agentActionTokens.clear();
+        this.requestedModal = null;
+        this.closeModal();
+        const shell = document.querySelector("main");
+        if (!shell) return;
+        const panel = document.createElement("section");
+        panel.setAttribute("role", "alert");
+        panel.className = "case-card ledger-error";
+        const heading = document.createElement("h1");
+        heading.textContent = "所选病例不可用";
+        const hint = document.createElement("p");
+        hint.textContent = "档案未显示。请核对病例和协作权限。如果连接中断，请在恢复后重试。";
+        const retry = document.createElement("button");
+        retry.type = "button";
+        retry.textContent = "重新载入";
+        retry.className = "si-btn si-btn-primary";
+        retry.addEventListener("click", () => window.location.reload());
+        const back = document.createElement("button");
+        back.type = "button";
+        back.textContent = "返回健康中心";
+        back.className = "si-btn si-btn-secondary";
+        // The default navigation decorator inherits case_id. Leave that context explicitly.
+        back.addEventListener("click", () => window.location.assign("health-home.html?mode=real"));
+        panel.append(heading, hint, retry, back);
+        shell.replaceChildren(panel);
+    },
+
     async load() {
+        const epoch = this.ledgerEpoch = (this.ledgerEpoch || 0) + 1;
+        const search = new URLSearchParams(window.location.search);
+        const selected = search.get("case_id");
         try {
             this.demoMode = Boolean(window.MindSpineDemo?.usePersonalCase?.());
-            const data = this.demoMode ? {} : await this.request("/api/personal-case");
-            this.data = this.demoMode ? window.MindSpineDemo.personalCase() : data.case;
+            this.scoped = !this.demoMode && Boolean(selected) && search.get("scope") !== "account";
+            const url = this.scoped ? `/api/personal-case?case_id=${encodeURIComponent(selected)}` : "/api/personal-case";
+            const data = this.demoMode ? window.MindSpineDemo.personalCase() : (await this.request(url)).case;
+            if (epoch !== this.ledgerEpoch) return;
+            if (this.scoped && (data?.case_id !== selected || !["patient", "owner", "clinician"].includes(data.role))) {
+                this.unavailable();
+                return;
+            }
+            // Check both responses before showing the timeline, including changes of role in flight.
+            this.data = data;
+            this.shared = this.scoped && data.role !== "owner";
+            if (this.shared && this.requestedModal === "profile") this.requestedModal = null;
+            const ready = await this.loadAgentWorkspace(epoch);
+            if (epoch !== this.ledgerEpoch || !ready) return;
+            this.el("btn-case-edit-profile").hidden = this.shared;
+            if (!this.demoMode) this.el("ledger-context").append(document.querySelector(".case-actions"));
             window.MindSpineDemo?.decorateLinks?.();
             if (this.demoMode) window.MindSpineDemo.revealBanner();
             this.render();
+            if (!this.demoMode) this.showLedgerContext();
         } catch (error) {
-            this.flash(error.message || "病例档案暂时无法读取。", "error");
+            if (epoch !== this.ledgerEpoch) return;
+            if (selected && !this.demoMode) this.unavailable();
+            else this.flash(error.message || "病例档案暂时无法读取。", "error");
+            return;
         }
-        await this.loadAgentWorkspace();
         if (this.requestedModal && ["profile", "clinical", "checkin", "questionnaire"].includes(this.requestedModal)) {
             this.openModal(this.requestedModal);
             this.requestedModal = null;
@@ -94,21 +147,57 @@ const personalCaseApp = {
         }
     },
 
-    async loadAgentWorkspace() {
+    showLedgerContext() {
+        const target = new URL(window.location.href);
+        const title = this.agentWorkspace?.case?.title || "所选病例";
+        const count = this.data.entries.length;
+        const panel = this.el("ledger-context");
+        const link = this.el("ledger-switch");
+        if (!panel || !link) return;
+        panel.hidden = false;
+        this.el("ledger-scope").textContent = this.scoped
+            ? `当前仅列出“${title}”最近 ${count} 条记录，趋势按此范围计算。`
+            : this.agentWorkspace ? `此处列出本人账号最近 ${count} 条记录。新记录会写入“${title}”。`
+            : `此处列出本人账号最近 ${count} 条记录。当前检查未就绪，暂时无法新增记录。`;
+        if (this.scoped) target.searchParams.set("scope", "account");
+        else target.searchParams.delete("scope");
+        target.searchParams.delete("modal");
+        target.hash = "";
+        link.textContent = this.scoped ? "查看本人账号记录" : "只看当前病例";
+        link.href = target.pathname + target.search;
+        link.hidden = !target.searchParams.has("case_id");
+    },
+
+    async loadAgentWorkspace(epoch = this.ledgerEpoch) {
         if (this.demoMode) {
             this.agentWorkspace = window.MindSpineDemo.workspace();
             this.renderAgent();
-            return;
+            return true;
         }
+        const caseId = new URLSearchParams(window.location.search).get("case_id");
         try {
-            const caseId = new URLSearchParams(window.location.search).get("case_id");
             const data = await this.request(`/api/cases/${caseId ? encodeURIComponent(caseId) : "default"}/workspace`);
+            if (epoch !== this.ledgerEpoch) return false;
+            const current = data.workspace?.case;
+            if (!current?.id || (caseId && current.id !== caseId) ||
+                current.role === "researcher" || (this.scoped && current.role !== this.data?.role)) {
+                this.unavailable();
+                return false;
+            }
             this.agentWorkspace = data.workspace;
-            window.MindSpineCaseContext?.setCaseId?.(this.agentWorkspace?.case?.id);
+            window.MindSpineCaseContext?.setCaseId?.(current.id);
             this.renderAgent();
+            return true;
         } catch (error) {
+            if (epoch !== this.ledgerEpoch) return false;
+            if (caseId) {
+                this.unavailable();
+                return false;
+            }
+            this.agentWorkspace = null;
             const node = this.el("agent-chat-log");
             if (node) node.textContent = error.message || "Agent 工作台暂时无法读取。";
+            return true;
         }
     },
 
@@ -152,8 +241,11 @@ const personalCaseApp = {
         list.replaceChildren();
         const entries = workspace.legacy_timeline || [];
         this.el("case-current-exam-count").textContent = String(entries.length);
-        entries.forEach((entry) => list.append(this.entryElement(entry)));
-        if (!entries.length) { const empty = document.createElement("p"); empty.className = "ms-note"; empty.textContent = "当前检查尚无影像或随访记录。账户完整历史仍保留在下方。"; list.append(empty); }
+        for (const entry of entries) {
+            list.insertAdjacentHTML("beforeend", Followup.row(entry));
+            list.lastElementChild.onclick = () => Followup.inspect(entry);
+        }
+        if (!entries.length) { const empty = document.createElement("p"); empty.className = "ms-note"; empty.textContent = "当前检查尚无影像或随访记录。"; list.append(empty); }
     },
 
     renderGaitAssessments(jobs, caseId) {
@@ -309,7 +401,7 @@ const personalCaseApp = {
 
     renderProfile() {
         const profile = this.data.profile || {};
-        const name = profile.display_name || "我的个人病例";
+        const name = this.shared ? (this.data.case_title || "协作病例") : profile.display_name || "我的个人病例";
         this.el("case-title").textContent = name;
         this.el("case-avatar").textContent = name.trim().slice(0, 1) || "我";
 
@@ -322,7 +414,7 @@ const personalCaseApp = {
         if (profile.weight_kg) pieces.push(`${this.number(profile.weight_kg)} kg`);
         this.el("case-profile-meta").textContent = pieces.length
             ? pieces.join(" · ")
-            : "完善资料后，可开始建立长期随访记录。";
+            : this.shared ? "协作病例不显示所有者个人资料。" : "完善资料后，可开始建立长期随访记录。";
     },
 
     renderOverview() {
@@ -362,7 +454,7 @@ const personalCaseApp = {
         this.el("case-trend-tabs").querySelectorAll("button[data-trend]").forEach((button) => {
             button.setAttribute("aria-selected", String(button.dataset.trend === this.activeTrend));
         });
-        const hasChart = points.length >= 2;
+        const hasChart = points.length > 0;
         this.el("case-trend-empty").classList.toggle("hidden", hasChart);
         this.el("case-trend-chart").classList.toggle("hidden", !hasChart);
         if (hasChart) this.drawTrend(points, definition.unit);
@@ -393,7 +485,15 @@ const personalCaseApp = {
         const tickLabel = (value) => (step < 1 ? value.toFixed(1) : String(Math.round(value)));
         const low = ticks[0];
         const high = ticks[ticks.length - 1];
-        const x = (index) => padding.left + ((width - padding.left - padding.right) * index) / (points.length - 1);
+        const times = points.map((point) => Date.parse(point.date));
+        const span = times.at(-1) - times[0];
+        const chronological = Number.isFinite(span) && span > 0 && times.every(Number.isFinite);
+        const x = (index) => {
+            const position = chronological
+                ? (times[index] - times[0]) / span
+                : points.length === 1 ? 0.5 : index / (points.length - 1);
+            return padding.left + (width - padding.left - padding.right) * position;
+        };
         const y = (value) => padding.top + ((high - value) / (high - low)) * (height - padding.top - padding.bottom);
         const svg = "http://www.w3.org/2000/svg";
         const grid = this.el("case-trend-grid");
@@ -421,7 +521,8 @@ const personalCaseApp = {
             label.textContent = `${tickLabel(value)}${unit}`;
             labels.append(label);
         }
-        this.el("case-trend-line").setAttribute("points", points.map((point, index) => `${x(index)},${y(point.value)}`).join(" "));
+        const comparable = points.length >= 2 && points.every((point) => point.comparable === true);
+        this.el("case-trend-line").setAttribute("points", comparable ? points.map((point, index) => `${x(index)},${y(point.value)}`).join(" ") : "");
         points.forEach((point, index) => {
             const dot = document.createElementNS(svg, "circle");
             dot.setAttribute("class", "trend-point");
@@ -446,144 +547,243 @@ const personalCaseApp = {
         });
     },
 
-    renderEntries() {
-        const list = this.el("case-entry-list");
-        const entries = (this.data.entries || []).filter((entry) => this.matchesFilter(entry));
-        list.replaceChildren();
-        this.el("case-entry-empty").classList.toggle("hidden", entries.length > 0);
-        this.el("case-filter-tabs").querySelectorAll("button[data-filter]").forEach((button) => {
-            button.setAttribute("aria-selected", String(button.dataset.filter === this.activeFilter));
+    setupArchive() {
+        this.focusedId = Followup.requested();
+        this.drill = Boolean(this.focusedId);
+        this.narrow = window.matchMedia("(max-width:760px)");
+        this.el("searchbox").addEventListener("input", () => { this.drill = false; this.renderEntries(); });
+        this.bindClick("case-reset", () => {
+            this.el("searchbox").value = "";
+            this.activeFilter = "all";
+            this.renderEntries();
+            this.el("searchbox").focus();
         });
-        entries.forEach((entry) => list.append(this.entryElement(entry)));
+        this.bindClick("case-export", () => this.exportList());
+        this.el("caseList").addEventListener("click", event => {
+            const button = event.target.closest("button");
+            if (!button || !this.data) return;
+            const action = button.dataset;
+            if (action.record) {
+                this.listTop = window.scrollY;
+                this.selectEntry(action.record);
+            } else if ("back" in action) this.returnList();
+            else if (action.step) this.stepEntry(Number(action.step));
+            else if (action.remove) {
+                const entry = this.data.entries.find(row => String(row.id) === action.remove);
+                if (entry && this.canDelete(entry)) this.deleteEntry(entry);
+            } else if ("source" in action) {
+                const entry = this.data.entries.find(row => String(row.id) === this.focusedId);
+                if (entry) this.showSource(entry);
+            }
+        });
+        this.el("caseList").addEventListener("keydown", event => {
+            if (event.ctrlKey || event.metaKey || event.altKey) return;
+            if (event.key === "Escape" && this.drill && this.narrow.matches) {
+                event.preventDefault();
+                this.returnList();
+            }
+            if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+                event.preventDefault();
+                this.stepEntry(event.key === "ArrowDown" ? 1 : -1);
+            }
+        });
+        window.addEventListener("hashchange", () => {
+            const id = Followup.requested();
+            if (!id || !this.data) return;
+            this.activeFilter = "all";
+            this.el("searchbox").value = "";
+            this.selectEntry(id);
+        });
+        window.addEventListener("beforeprint", () => this.preparePrint());
+        window.addEventListener("afterprint", () => this.el("case-print-records")?.replaceChildren());
     },
 
-    matchesFilter(entry) {
-        return this.activeFilter === "all" || this.activeFilter.split(",").includes(entry.kind);
+    selectedEntries() {
+        const search = this.el("searchbox").value.trim().toLowerCase();
+        return (this.data?.entries || []).filter(entry => {
+            if (this.activeFilter !== "all" && !this.activeFilter.split(",").includes(entry.kind)) return false;
+            if (!search) return true;
+            return [entry.recorded_at, Followup.date(entry.recorded_at, true), entry.title, Followup.rowTitle(entry), entry.summary,
+                entry.payload?.note, entry.id, entry.kind, Followup.kind(entry)[0], ...Followup.fields(entry).flat()]
+                .join(" ").toLowerCase().includes(search);
+        });
     },
 
-    entryElement(entry) {
-        const styles = {
-            rgb: ["fa-person-rays", "text-si-accent", "bg-si-primary/15 border-si-primary/30"],
-            dr: ["fa-x-ray", "text-si-text", "bg-white/5 border-white/15"],
-            video: ["fa-person-walking", "text-si-success", "bg-si-success/10 border-si-success/25"],
-            surface: ["fa-cubes", "text-si-accent", "bg-si-accent/10 border-si-accent/25"],
-            clinical: ["fa-stethoscope", "text-si-warning", "bg-si-warning/10 border-si-warning/25"],
-            checkin: ["fa-heart-pulse", "text-si-danger", "bg-si-danger/10 border-si-danger/25"],
-        };
-        const [icon, iconColor, iconSurface] = styles[entry.kind] || styles.checkin;
-        const card = document.createElement("article");
-        card.className = "timeline-entry grid grid-cols-[36px_1fr] gap-4 rounded-2xl border border-white/10 bg-black/20 p-4 md:p-5";
-        const marker = document.createElement("div");
-        marker.className = `h-9 w-9 rounded-xl border grid place-items-center ${iconColor} ${iconSurface}`;
-        marker.innerHTML = `<i class=\"fa-solid ${icon}\"></i>`;
-        const body = document.createElement("div");
-        const top = document.createElement("div");
-        top.className = "flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3";
-        const main = document.createElement("div");
-        const title = document.createElement("h3");
-        title.className = "font-medium text-sm text-white";
-        title.textContent = entry.title;
-        const date = document.createElement("p");
-        date.className = "mt-1 text-[11px] text-si-muted";
-        date.textContent = this.displayDate(entry.recorded_at) + (entry.source_filename ? ` · ${entry.source_filename}` : "");
-        main.append(title, date);
-        const remove = document.createElement("button");
-        remove.type = "button";
-        remove.className = "case-no-print self-start rounded-lg px-2.5 py-1.5 text-[11px] text-si-muted hover:text-si-danger hover:bg-si-danger/10 transition-all";
-        if (this.demoMode) {
-            remove.disabled = true;
-            remove.classList.add("opacity-50", "cursor-not-allowed");
-            remove.innerHTML = '<i class="fa-solid fa-flask mr-1"></i>演示数据';
+    canDelete(entry) {
+        return !this.demoMode && !this.shared && !(this.agentWorkspace?.case?.role &&
+            this.agentWorkspace.case.role !== "owner" && entry.case_id === this.agentWorkspace.case.id);
+    },
+
+    selectEntry(id) {
+        this.focusedId = id;
+        this.drill = true;
+        this.renderEntries();
+        if (this.narrow.matches) {
+            window.scrollTo(0, 0);
+            this.el("recordDetail").focus({preventScroll:true});
         } else {
-            remove.innerHTML = '<i class="fa-solid fa-trash-can mr-1"></i>删除';
-            remove.addEventListener("click", () => this.deleteEntry(entry));
+            const selected = this.el("case-entry-list").querySelector("[aria-current]");
+            selected?.focus({preventScroll:true});
+            selected?.scrollIntoView({block:"nearest"});
         }
-        top.append(main, remove);
-        const summary = document.createElement("p");
-        summary.className = "mt-3 text-sm leading-relaxed text-si-text-2";
-        summary.textContent = entry.summary || this.defaultSummary(entry);
+    },
+
+    returnList() {
+        this.drill = false;
+        this.renderEntries();
+        const selected = this.el("case-entry-list").querySelector("[aria-current]");
+        selected?.focus({preventScroll:true});
+        if (this.listTop == null) {
+            window.scrollTo(0, 0);
+            this.el("content").focus({preventScroll:true});
+        } else {
+            window.scrollTo(0, this.listTop);
+            selected?.scrollIntoView({block:"nearest"});
+        }
+    },
+
+    stepEntry(delta) {
+        const entries = this.selectedEntries();
+        const index = entries.findIndex(e => String(e.id) === this.focusedId);
+        if (entries[index + delta]) this.selectEntry(String(entries[index + delta].id));
+    },
+
+    renderEntries() {
+        const {escape, icon, row, date} = Followup;
+        const list = this.el("case-entry-list");
+        const detail = this.el("recordDetail");
+        const entries = this.selectedEntries();
+        let index = entries.findIndex(entry => String(entry.id) === this.focusedId);
+        if (index < 0) {
+            if (this.drill && this.focusedId) this.flash("原记录不在当前档案范围内，已返回列表。", "error");
+            this.drill = false;
+            index = 0;
+        }
+        const selected = entries[index];
+        this.focusedId = selected ? String(selected.id) : null;
+        const total = this.data?.entries?.length || 0;
+        this.el("recCount").textContent = entries.length === total ? `${total} 条记录` : `匹配 ${entries.length} 条，共 ${total} 条`;
+        this.el("case-export").disabled = !entries.length;
+        const empty = this.el("case-entry-empty");
+        empty.hidden = Boolean(entries.length);
+        if (!entries.length) {
+            empty.querySelector("h2").textContent = total ? "没有匹配的记录" : "暂无记录";
+            empty.querySelector("p").textContent = total ? "可以按日期、项目或数值查找。" : "添加状态打卡、临床复查或影像资料后，会在这里显示。";
+            this.el("case-reset").hidden = !total;
+        }
+        document.querySelector(".casepage").classList.toggle("drill", this.drill);
+        this.el("case-filter-tabs").querySelectorAll("[data-filter]").forEach(button => {
+            button.setAttribute("aria-pressed", String(button.dataset.filter === this.activeFilter));
+        });
+        const years = new Set(entries.map(e => String(e.recorded_at).slice(0,4)));
+        let month = null;
+        list.innerHTML = entries.map(entry => {
+            const key = String(entry.recorded_at).slice(0,7);
+            const heading = key !== month ? `<h3>${escape(date(entry.recorded_at, years.size > 1).replace(/\d+日$/, ""))}</h3>` : "";
+            month = key;
+            const button = row(entry, entry === selected);
+            return heading + (this.canDelete(entry)
+                ? `<div class="case-cell">${button}<button class="mobile-remove" data-remove="${escape(entry.id)}" aria-label="删除" title="删除记录">删除</button></div>`
+                : button);
+        }).join("");
+        detail.hidden = !selected;
+        detail.replaceChildren();
+        if (!selected) return;
+        detail.innerHTML = `<div class="case-turn between">
+            <button class="case-back" data-back>${icon("left", 16)}记录</button>
+            <span class="small muted">第 ${index + 1} 条，共 ${entries.length} 条</span>
+            <div class="row">
+              <button class="btn tiny" aria-label="上一条" data-step="-1" ${index === 0 ? "disabled" : ""}>${icon("left")}</button>
+              <button class="btn tiny" aria-label="下一条" data-step="1" ${index === entries.length - 1 ? "disabled" : ""}>${icon("chevron")}</button>
+            </div></div>`;
+        detail.append(this.entryElement(selected));
+    },
+
+    entryElement(entry, printing = false) {
+        const {glyph, kind, date, keyList, fields, icon, escape, recordLink} = Followup;
+        const card = document.createElement("article");
+        card.className = "record";
+        const rows = fields(entry);
+        const text = entry.payload?.note || entry.summary || this.defaultSummary(entry);
+        card.innerHTML = `<div class="rec-intro">
+            <div class="row">${glyph(entry)}<span>${kind(entry)[0]}</span><i></i>
+            <time>${date(entry.recorded_at, true)}</time></div>
+            <h2>${escape(entry.title)}</h2></div>
+            ${rows.length ? keyList(rows) : ""}
+            <p class="rec-note">${escape(text)}</p>`;
+        if (printing) {
+            if (entry.source_filename) card.append(document.createTextNode(entry.source_filename));
+            return card;
+        }
         const media = this.entryMedia(entry);
-        const details = this.entryDetails(entry);
-        body.append(top, summary);
-        if (media) body.append(media);
-        body.append(details);
-        card.append(marker, body);
+        if (media) card.querySelector(".rec-intro").after(media);
+        const canReference = this.demoMode || this.agentWorkspace?.legacy_timeline?.some(row => row.id === entry.id);
+        card.insertAdjacentHTML("beforeend", `<button type="button" class="origin" data-source>
+            ${icon("link",15)}<span>${escape(entry.id)}</span>${icon("info",15)}</button>
+            <div class="rec-tools row wrap">
+                ${canReference ? `<a class="btn secondary" href="${recordLink(entry, "health-agent")}">${icon("chat")}引用到助手</a>` : ""}
+                <button type="button" class="btn link" data-source>查看来源</button>
+                ${this.canDelete(entry) ? `<button type="button" class="btn plain remove" data-remove="${escape(entry.id)}">删除</button>` : ""}
+            </div>`);
         return card;
     },
 
-    entryMedia(entry) {
-        const items = Array.isArray(entry.media) ? entry.media.filter((item) => item?.src) : [];
-        if (!items.length) return null;
-        const wrap = document.createElement("section");
-        wrap.className = "mt-4 grid gap-3 sm:grid-cols-2";
-        items.forEach((item) => {
-            const figure = document.createElement("figure");
-            figure.className = "overflow-hidden rounded-xl border border-white/10 si-viewer";
-            const image = document.createElement("img");
-            image.src = item.src;
-            image.alt = item.alt || item.label || "病例可视化资料";
-            image.loading = "lazy";
-            image.className = "block h-44 w-full bg-black object-contain";
-            const caption = document.createElement("figcaption");
-            caption.className = "grid gap-1 border-t border-white/10 px-3 py-2.5";
-            const label = document.createElement("strong");
-            label.className = "text-[11px] font-medium text-si-accent";
-            label.textContent = item.label || "病例资料";
-            const note = document.createElement("span");
-            note.className = "text-[10px] leading-relaxed text-si-muted";
-            note.textContent = item.caption || "";
-            const tag = document.createElement("span");
-            tag.className = "mt-1 w-max rounded-full border border-si-accent/25 bg-si-accent/10 px-2 py-0.5 text-[9px] text-si-text";
-            tag.textContent = item.type || "可视化资料";
-            caption.append(label, note, tag);
-            figure.append(image, caption);
-            wrap.append(figure);
-        });
-        return wrap;
+    showSource(entry) {
+        const fields = [["日期", Followup.date(entry.recorded_at, true)], ["记录编号", entry.id],
+            ["来源", this.demoMode ? "演示档案" : entry.source_filename || (entry.status === "manual" ? "手工录入" : Followup.kind(entry)[0])],
+            ["采集协议", entry.payload?.protocol_version || "未注明"],
+            ["模型版本", entry.payload?.model_version || "未注明"]];
+        Followup.dialog("记录来源", Followup.keyList(fields));
     },
 
-    entryDetails(entry) {
-        const data = entry.payload || {};
-        const values = [];
-        const add = (label, value) => {
-            if (value !== null && value !== undefined && value !== "") values.push([label, value]);
+    preparePrint() {
+        if (!this.data) return;
+        const content = this.el("case-print-records");
+        content.replaceChildren(...this.selectedEntries().map(entry => this.entryElement(entry, true)));
+    },
+
+    exportList() {
+        const entries = this.selectedEntries();
+        if (!entries.length) return;
+        const rows = [["资料范围", "日期", "记录", "类型", "原始字段", "记录编号"],
+            ...entries.map(entry => [this.demoMode ? "演示档案" : this.scoped ? "当前病例" : "本人账号",
+                entry.recorded_at, entry.title, Followup.kind(entry)[0],
+                Followup.fields(entry).map(pair => pair.join(" ")).join(" | "), entry.id])];
+        const cell = value => {
+            const text = String(value ?? "");
+            const safe = /^[\s\uFEFF]*[=+@\-\t\r]/.test(text) ? "'" + text : text;
+            return '"' + safe.replaceAll('"', '""') + '"';
         };
-        if (entry.kind === "rgb" || entry.kind === "dr") {
-            const angles = data.angles || {};
-            add("LL", this.withUnit(angles.LL, "°"));
-            add("SS / SA", this.withUnit(angles.SSA ?? angles.SS, "°"));
-            add("LCA", this.withUnit(angles.HARRISON_A ?? angles.LCA, "°"));
-            add("LCI", this.withUnit(angles.LCI, " mm"));
-            if (data.detected === false) add("状态", "未获得可测量关键点");
-        } else if (entry.kind === "clinical") {
-            add("Cobb", this.withUnit(data.cobb_angle, "°"));
-            add("ATR", this.withUnit(data.atr_angle, "°"));
-            add("曲线位置", data.curve_location);
-            add("医生结论", data.diagnosis);
-            add("处理建议", data.treatment);
-        } else if (entry.kind === "checkin") {
-            add("疼痛", this.withUnit(data.pain_score, "/10"));
-            add("活动受限", this.withUnit(data.activity_limit, "/10"));
-            add("运动", this.withUnit(data.exercise_minutes, " 分钟"));
-            add("备注", data.note);
-        } else if (entry.kind === "video") {
-            add("素材检查", entry.status === "prepared" ? "已完成" : "已记录");
-            add("时长", this.withUnit(data.duration_seconds, " 秒"));
-            add("分辨率", data.resolution);
-            add("筛查", data.screening_label);
-        } else if (entry.kind === "surface") {
-            add("采集质量", data.quality);
-            add("使用边界", data.measurement_boundary);
+        const csv = rows.map(row => row.map(cell).join(",")).join("\r\n");
+        const url = URL.createObjectURL(new Blob(["\uFEFF", csv], {type:"text/csv;charset=utf-8"}));
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `${this.demoMode ? "演示-" : ""}健康档案-${entries.length}条.csv`;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    },
+
+    entryMedia(entry) {
+        const items = Array.isArray(entry.media) ? entry.media.filter(item => item?.src) : [];
+        if (!items.length) return null;
+        const {escape, icon, dialog} = Followup;
+        const wrap = document.createElement("section");
+        for (const item of items) {
+            let url;
+            try { url = new URL(item.src, location.href); } catch { continue; }
+            if (url.origin !== location.origin || !["http:", "https:", "file:"].includes(url.protocol)) continue;
+            const title = escape(item.label || "病例可视化资料");
+            const picture = `<img src="${escape(url.href)}" alt="${escape(item.alt || item.label)}" loading="lazy">`;
+            const figure = document.createElement("figure");
+            figure.innerHTML = `<button class="record-media" aria-label="放大${title}">
+                ${picture}${icon("searchplus",19)}</button>
+                <figcaption><strong>${title}</strong>${escape(item.caption)}</figcaption>`;
+            figure.querySelector("button").onclick = () => {
+                const sheet = dialog(item.label || "查看配图", `<figure class="rec-zoom">${picture}<figcaption>${escape(item.caption)}</figcaption></figure>`);
+                sheet.classList.add("asset-sheet");
+            };
+            wrap.append(figure);
         }
-        const wrap = document.createElement("div");
-        if (!values.length) return wrap;
-        wrap.className = "mt-3 flex flex-wrap gap-2";
-        values.forEach(([label, value]) => {
-            const chip = document.createElement("span");
-            chip.className = "rounded-lg border border-white/10 bg-white/[.035] px-2.5 py-1 text-[11px] leading-relaxed text-si-text";
-            chip.textContent = `${label}：${value}`;
-            wrap.append(chip);
-        });
         return wrap;
     },
 
@@ -600,7 +800,11 @@ const personalCaseApp = {
     },
 
     openModal(kind) {
-        if (!this.data) return;
+        if (!this.data || (kind === "profile" && this.shared)) return;
+        if (kind !== "profile" && !this.agentWorkspace?.case?.id && !this.demoMode) {
+            this.flash("当前检查尚未就绪，请重新载入后再填写。", "error");
+            return;
+        }
         if (kind === "questionnaire" && window.MindSpineQuestionnaire) {
             const record = this.agentWorkspace?.questionnaire;
             window.MindSpineQuestionnaire.open({
@@ -627,10 +831,19 @@ const personalCaseApp = {
         if (kind === "questionnaire") this.fillQuestionnaireForm();
         this.el("case-modal-layer").classList.remove("hidden");
         this.el("case-modal-layer").classList.add("flex");
+        this.focusBeforeModal = document.activeElement;
+        this.el("chrome").inert = true;
+        this.el("content").inert = true;
+        this.el("case-modal-layer").querySelector("form:not(.hidden) input")?.focus();
     },
 
     closeModal() {
         const layer = this.el("case-modal-layer");
+        if (layer.classList.contains("hidden")) return;
+        this.el("chrome").inert = false;
+        this.el("content").inert = false;
+        this.focusBeforeModal?.focus({preventScroll:true});
+        this.focusBeforeModal = null;
         layer.classList.add("hidden");
         layer.classList.remove("flex");
     },
@@ -823,6 +1036,8 @@ const personalCaseApp = {
             const state = data.action?.state;
             this.flash(state === "completed" ? "动作已完成。" : "动作已确认，并已进入受控复核流程。", "success");
         } catch (error) {
+            this.agentActionTokens.delete(action.id);
+            await this.loadAgentWorkspace();
             this.flash(error.message || "动作确认失败。", "error");
         }
     },
@@ -831,20 +1046,21 @@ const personalCaseApp = {
         if (this.readOnlyDemo()) { this.closeModal(); return; }
         try {
             if (url === "/api/personal-case/entries") {
-                const caseId = this.agentWorkspace?.case?.id || window.MindSpineCaseContext?.id?.();
-                if (caseId) body = { ...body, case_id: caseId };
+                const caseId = this.agentWorkspace?.case?.id;
+                if (!caseId) throw new Error("当前检查尚未就绪，请重新载入。");
+                body = { ...body, case_id: caseId };
             }
             await this.request(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
             this.closeModal();
             await this.load();
-            this.flash(successMessage, "success");
+            if (this.data) this.flash(successMessage, "success");
         } catch (error) {
             this.flash(error.message || "保存失败，请稍后重试。", "error");
         }
     },
 
     async deleteEntry(entry) {
-        if (this.readOnlyDemo()) return;
+        if (this.readOnlyDemo() || this.shared) return;
         if (!window.confirm(`确定删除“${entry.title}”吗？此操作仅会移除此条病例记录。`)) return;
         try {
             await this.request(`/api/personal-case/entries/${encodeURIComponent(entry.id)}`, { method: "DELETE" });
@@ -866,6 +1082,7 @@ const personalCaseApp = {
 
     seriesChange(points, unit, fallback) {
         if (!points || points.length < 2) return fallback;
+        if (!points.every((point) => point.comparable === true)) return "比较条件未确认，仅列原值";
         const previous = Number(points.at(-2).value);
         const current = Number(points.at(-1).value);
         const change = current - previous;
@@ -920,6 +1137,7 @@ const personalCaseApp = {
         if (!notice) {
             notice = document.createElement("div");
             notice.id = "case-flash";
+            notice.setAttribute("role", "status");
             notice.className = "case-no-print fixed bottom-5 left-1/2 z-[70] -translate-x-1/2 rounded-xl border px-4 py-3 text-sm shadow-2xl backdrop-blur-xl transition-all";
             document.body.append(notice);
         }

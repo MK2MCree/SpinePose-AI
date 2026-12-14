@@ -6,8 +6,8 @@
   <title>相机采集 · 脊见智诊 SpineInsight</title>
   <link id="captureIcon" rel="icon" href="data:,">
   <link id="captureTheme" rel="stylesheet">
-  <link rel="stylesheet" href="/terminal/capture.css">
   <link rel="stylesheet" href="/terminal/remote-captures.css">
+  <link rel="stylesheet" href="/terminal/capture.css">
   <script src="/terminal/capture.js" defer></script>
   <script src="/terminal/remote-captures.js" defer></script>
 </head>
@@ -22,20 +22,55 @@
       <section class="screen waiting-screen" data-screen="loading" aria-live="polite"><span class="spinner" aria-hidden="true"></span><h1>正在打开摄像头</h1></section>
       <section class="screen capture-screen" data-screen="capture" hidden aria-labelledby="captureTitle">
         <h1 class="visually-hidden" id="captureTitle">调整站位，准备拍摄</h1>
-        <div class="capture-layout">
-          <div class="camera-panel">
-            <div class="camera-toolbar"><p id="captureStep">体态图像采集</p><div class="live-badge" id="liveBadge" hidden><span class="status-light"></span><span id="liveLabel">实时画面</span></div></div>
-            <div class="camera-stage" id="cameraStage">
+        <div class="camera-head">
+          <button id="captureBack" class="back-button">取消</button>
+          <div class="timecode" id="timecode" aria-label="计时"><span id="recordIndicator" hidden></span><strong id="recordTime">00:00</strong></div>
+          <div class="camera-tools">
+            <button id="toggleGrid" class="tool" aria-pressed="false" aria-label="构图网格" title="构图网格">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3v18M16 3v18M3 8h18M3 16h18"/></svg>
+            </button>
+            <button id="cameraOptions" class="tool" aria-label="采集设置" title="采集设置" aria-haspopup="dialog">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h4m5 0h9M3 12h9m5 0h4M3 19h4m5 0h9"/><circle cx="9.5" cy="5" r="2.5"/><circle cx="14.5" cy="12" r="2.5"/><circle cx="9.5" cy="19" r="2.5"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="capture-stage">
+          <div class="camera-stage" id="cameraStage">
+            <div id="frameBounds">
               <img id="liveFrame" alt="摄像头实时画面">
               <div class="framing-guide" id="framingGuide" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-              <div class="camera-mask" id="cameraMask"><h2 id="cameraMaskTitle">正在连接摄像头</h2><p id="cameraMaskDetail">等待实时画面</p></div>
-              <div class="countdown" id="countdown" hidden aria-live="assertive"></div>
-              <div class="record-indicator" id="recordIndicator" hidden><span></span><strong id="recordTime">00 / 10 秒</strong></div>
+              <div id="gridLines" aria-hidden="true" hidden></div>
             </div>
+            <div class="camera-mask" id="cameraMask"><h2 id="cameraMaskTitle">正在连接摄像头</h2><p id="cameraMaskDetail">等待实时画面</p></div>
+            <div class="countdown" id="countdown" hidden aria-live="assertive"></div>
           </div>
-          <aside class="guidance" aria-labelledby="guideTitle"><h2 id="guideTitle">自然站立</h2><ol id="guideList"></ol><p class="inline-message" id="captureMessage" role="status"></p></aside>
+          <aside class="camera-side">
+            <div class="camera-state"><h2 id="captureStep">体态图像采集</h2>
+              <div class="live-badge" id="liveBadge" hidden><span class="status-light"></span><span id="liveLabel">实时画面</span></div>
+            </div>
+            <button class="shutter" id="captureAction">开始拍照</button>
+            <button class="shutter" id="stopRecording" hidden>停止录像</button>
+            <p id="capturePrompt" role="status">点击后进行 3 秒倒计时</p>
+            <p class="inline-message" id="captureMessage" role="status"></p>
+          </aside>
         </div>
-        <div class="action-bar"><button class="button secondary" id="captureBack">取消</button><p id="capturePrompt" role="status">点击后进行 3 秒倒计时</p><button class="button secondary" id="stopRecording" hidden>停止录像</button><button class="button primary large" id="captureAction">开始拍照</button></div>
+        <div class="action-bar">
+          <span id="sensorSize">等待画面</span>
+          <button id="guideButton" class="tool" aria-label="拍摄说明" title="拍摄说明" aria-haspopup="dialog">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7v.2"/></svg>
+          </button>
+        </div>
+        <dialog id="guide" aria-labelledby="guideTitle">
+          <div class="dialog-head"><h2 id="guideTitle">自然站立</h2><button class="tool" id="guideClose" aria-label="关闭说明">×</button></div>
+          <ol id="guideList"></ol>
+        </dialog>
+        <dialog id="settings" aria-labelledby="settingsTitle">
+          <div class="dialog-head"><h2 id="settingsTitle">采集设置</h2><button class="tool" id="settingsClose" aria-label="关闭设置">×</button></div>
+          <label><span>构图网格</span><input type="checkbox" id="gridSetting"></label>
+          <label id="timerRow"><span>倒计时</span><select id="timerSetting"><option value="3">3 秒</option><option value="5">5 秒</option><option value="10">10 秒</option></select></label>
+          <label id="durationRow"><span>最长录制</span><select id="durationSetting"><option value="5">5 秒</option><option value="10" selected>10 秒</option><option value="15">15 秒</option><option value="20">20 秒</option><option value="30">30 秒</option></select></label>
+          <p id="currentFormat"></p>
+        </dialog>
       </section>
       <section class="screen review-screen" data-screen="review" hidden aria-labelledby="reviewTitle">
         <div class="screen-heading"><div><p class="section-kicker" id="reviewKind">体态图像</p><h1 id="reviewTitle">画面清晰、全身入镜吗？</h1></div></div>
