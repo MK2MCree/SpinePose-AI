@@ -203,7 +203,7 @@ const personalCaseApp = {
         log.replaceChildren();
         if (!messages.length) {
             const empty = document.createElement("p");
-            empty.className = "text-sm leading-relaxed text-[#8A8F98]";
+            empty.className = "text-sm leading-relaxed text-si-muted";
             empty.textContent = "可以先完成健康问卷，或询问下一步该补充什么资料。";
             log.append(empty);
             return;
@@ -211,9 +211,9 @@ const personalCaseApp = {
         messages.forEach((message) => {
             const card = document.createElement("article");
             const isAssistant = message.role === "assistant";
-            card.className = `rounded-xl border p-3 text-sm leading-relaxed ${isAssistant ? "border-[#5E6AD2]/25 bg-[#5E6AD2]/[.09] text-[#DDE1EB]" : "border-white/8 bg-white/[.035] text-[#BFC7FF]"}`;
+            card.className = `rounded-xl border p-3 text-sm leading-relaxed ${isAssistant ? "border-si-primary/25 bg-si-primary/[.09] text-si-text" : "border-white/10 bg-white/[.035] text-si-accent"}`;
             const heading = document.createElement("div");
-            heading.className = "mb-1 text-[10px] tracking-widest uppercase opacity-70";
+            heading.className = "mb-1 text-[10px] opacity-70";
             heading.textContent = isAssistant ? "Spine health agent" : "你";
             const content = document.createElement("p");
             content.textContent = message.content;
@@ -223,7 +223,7 @@ const personalCaseApp = {
                 references.className = "mt-3 flex flex-wrap gap-2";
                 message.evidence.forEach((evidence) => {
                     const source = document.createElement("a");
-                    source.className = "rounded-lg border border-white/10 bg-black/20 px-2 py-1 text-[10px] text-[#DDE1EB] hover:border-[#8896F9]";
+                    source.className = "rounded-lg border border-white/10 bg-black/20 px-2 py-1 text-[10px] text-si-text hover:border-si-accent";
                     source.textContent = evidence.title || "依据来源";
                     source.target = "_blank";
                     source.rel = "noreferrer";
@@ -245,35 +245,35 @@ const personalCaseApp = {
         const completedActions = demo ? actions.filter((action) => action.state === "completed") : [];
         if (!draftActions.length && !completedActions.length) {
             const empty = document.createElement("p");
-            empty.className = "text-sm text-[#8A8F98]";
+            empty.className = "text-sm text-si-muted";
             empty.textContent = "暂无待确认动作。已确认的任务和复核状态会保留在病例时间线中。";
             list.append(empty);
             return;
         }
         completedActions.forEach((action) => {
             const card = document.createElement("article");
-            card.className = "rounded-xl border border-[#22C55E]/25 bg-[#22C55E]/[.06] p-3";
+            card.className = "rounded-xl border border-si-success/25 bg-si-success/[.06] p-3";
             const title = document.createElement("strong");
-            title.className = "block text-xs text-[#D8FBE6]";
+            title.className = "block text-xs text-si-success";
             title.textContent = `${this.agentActionLabel(action.kind)} · 已完成`;
             const reason = document.createElement("p");
-            reason.className = "mt-1 text-[11px] leading-relaxed text-[#B4D9C2]";
+            reason.className = "mt-1 text-[11px] leading-relaxed text-si-success";
             reason.textContent = action.reason || "已写入演示病例时间线。";
             card.append(title, reason);
             list.append(card);
         });
         draftActions.forEach((action) => {
             const card = document.createElement("article");
-            card.className = "rounded-xl border border-[#A393FF]/22 bg-[#A393FF]/[.07] p-3";
+            card.className = "rounded-xl border border-si-accent/20 bg-si-accent/[.07] p-3";
             const title = document.createElement("strong");
-            title.className = "block text-xs text-[#DDE1EB]";
+            title.className = "block text-xs text-si-text";
             title.textContent = this.agentActionLabel(action.kind);
             const reason = document.createElement("p");
-            reason.className = "mt-1 text-[11px] leading-relaxed text-[#B4B9C4]";
+            reason.className = "mt-1 text-[11px] leading-relaxed text-si-text-2";
             reason.textContent = action.reason;
             const button = document.createElement("button");
             button.type = "button";
-            button.className = "mt-3 rounded-lg border border-[#8896F9]/35 bg-[#5E6AD2]/20 px-3 py-2 text-xs text-white hover:bg-[#5E6AD2]/35 transition-all";
+            button.className = "mt-3 rounded-lg border border-si-accent/35 bg-si-primary/20 px-3 py-2 text-xs text-white hover:bg-si-primary/35 transition-all";
             const token = this.agentActionTokens.get(action.id);
             if (!token) {
                 button.disabled = true;
@@ -368,16 +368,31 @@ const personalCaseApp = {
         if (hasChart) this.drawTrend(points, definition.unit);
     },
 
+    niceTicks(minimum, maximum) {
+        // Round axis bounds to a 1/2/2.5/5 x 10^n step so labels read as whole values.
+        const span = Math.max(maximum - minimum, Math.abs(maximum) * 0.05, Math.abs(maximum) >= 2 ? 1 : 0.05);
+        const raw = span / 3;
+        const power = 10 ** Math.floor(Math.log10(raw));
+        const step = [1, 2, 2.5, 5, 10].map((factor) => factor * power).find((candidate) => candidate >= raw);
+        let low = Math.floor(minimum / step) * step;
+        let high = Math.ceil(maximum / step) * step;
+        if (minimum - low < step * 0.15) low -= step;
+        if (high - maximum < step * 0.15) high += step;
+        const ticks = [];
+        for (let value = low; value <= high + step / 2; value += step) ticks.push(Number(value.toFixed(6)));
+        return ticks;
+    },
+
     drawTrend(points, unit) {
         const width = 700;
         const height = 220;
         const padding = { left: 52, right: 20, top: 18, bottom: 35 };
         const values = points.map((point) => point.value);
-        const minimum = Math.min(...values);
-        const maximum = Math.max(...values);
-        const spread = Math.max(maximum - minimum, Math.max(Math.abs(maximum) * 0.1, 1));
-        const low = minimum - spread * 0.18;
-        const high = maximum + spread * 0.18;
+        const ticks = this.niceTicks(Math.min(...values), Math.max(...values));
+        const step = ticks[1] - ticks[0];
+        const tickLabel = (value) => (step < 1 ? value.toFixed(1) : String(Math.round(value)));
+        const low = ticks[0];
+        const high = ticks[ticks.length - 1];
         const x = (index) => padding.left + ((width - padding.left - padding.right) * index) / (points.length - 1);
         const y = (value) => padding.top + ((high - value) / (high - low)) * (height - padding.top - padding.bottom);
         const svg = "http://www.w3.org/2000/svg";
@@ -388,24 +403,22 @@ const personalCaseApp = {
         labels.replaceChildren();
         pointsLayer.replaceChildren();
 
-        for (let index = 0; index < 4; index += 1) {
-            const ratio = index / 3;
-            const value = high - (high - low) * ratio;
-            const yy = padding.top + (height - padding.top - padding.bottom) * ratio;
+        for (const value of ticks) {
+            const yy = y(value);
             const line = document.createElementNS(svg, "line");
             line.setAttribute("x1", String(padding.left));
             line.setAttribute("x2", String(width - padding.right));
             line.setAttribute("y1", String(yy));
             line.setAttribute("y2", String(yy));
-            line.setAttribute("stroke", "rgba(255,255,255,.10)");
+            line.style.stroke = "var(--si-line)";
             line.setAttribute("stroke-dasharray", "4 5");
             grid.append(line);
             const label = document.createElementNS(svg, "text");
             label.setAttribute("x", "0");
             label.setAttribute("y", String(yy + 4));
-            label.setAttribute("fill", "#8A8F98");
-            label.setAttribute("font-size", "10");
-            label.textContent = `${this.number(value)}${unit}`;
+            label.style.fill = "var(--si-muted)";
+            label.setAttribute("font-size", "11");
+            label.textContent = `${tickLabel(value)}${unit}`;
             labels.append(label);
         }
         this.el("case-trend-line").setAttribute("points", points.map((point, index) => `${x(index)},${y(point.value)}`).join(" "));
@@ -426,8 +439,8 @@ const personalCaseApp = {
             label.setAttribute("x", String(x(index)));
             label.setAttribute("y", String(height - 8));
             label.setAttribute("text-anchor", index === 0 ? "start" : index === points.length - 1 ? "end" : "middle");
-            label.setAttribute("fill", "#8A8F98");
-            label.setAttribute("font-size", "10");
+            label.style.fill = "var(--si-muted)";
+            label.setAttribute("font-size", "11");
             label.textContent = this.displayDate(points[index].date);
             labels.append(label);
         });
@@ -450,16 +463,16 @@ const personalCaseApp = {
 
     entryElement(entry) {
         const styles = {
-            rgb: ["fa-person-rays", "text-[#BFC7FF]", "bg-[#5E6AD2]/15 border-[#5E6AD2]/30"],
-            dr: ["fa-x-ray", "text-[#DDE1EB]", "bg-white/5 border-white/15"],
-            video: ["fa-person-walking", "text-[#86EFAC]", "bg-[#22C55E]/10 border-[#22C55E]/25"],
-            surface: ["fa-cubes", "text-[#C4B5FD]", "bg-[#8B5CF6]/10 border-[#8B5CF6]/25"],
-            clinical: ["fa-stethoscope", "text-[#FDE68A]", "bg-[#F59E0B]/10 border-[#F59E0B]/25"],
-            checkin: ["fa-heart-pulse", "text-[#F9A8D4]", "bg-[#EC4899]/10 border-[#EC4899]/25"],
+            rgb: ["fa-person-rays", "text-si-accent", "bg-si-primary/15 border-si-primary/30"],
+            dr: ["fa-x-ray", "text-si-text", "bg-white/5 border-white/15"],
+            video: ["fa-person-walking", "text-si-success", "bg-si-success/10 border-si-success/25"],
+            surface: ["fa-cubes", "text-si-accent", "bg-si-accent/10 border-si-accent/25"],
+            clinical: ["fa-stethoscope", "text-si-warning", "bg-si-warning/10 border-si-warning/25"],
+            checkin: ["fa-heart-pulse", "text-si-danger", "bg-si-danger/10 border-si-danger/25"],
         };
         const [icon, iconColor, iconSurface] = styles[entry.kind] || styles.checkin;
         const card = document.createElement("article");
-        card.className = "timeline-entry grid grid-cols-[36px_1fr] gap-4 rounded-2xl border border-white/8 bg-black/20 p-4 md:p-5";
+        card.className = "timeline-entry grid grid-cols-[36px_1fr] gap-4 rounded-2xl border border-white/10 bg-black/20 p-4 md:p-5";
         const marker = document.createElement("div");
         marker.className = `h-9 w-9 rounded-xl border grid place-items-center ${iconColor} ${iconSurface}`;
         marker.innerHTML = `<i class=\"fa-solid ${icon}\"></i>`;
@@ -471,12 +484,12 @@ const personalCaseApp = {
         title.className = "font-medium text-sm text-white";
         title.textContent = entry.title;
         const date = document.createElement("p");
-        date.className = "mt-1 text-[11px] text-[#8A8F98]";
+        date.className = "mt-1 text-[11px] text-si-muted";
         date.textContent = this.displayDate(entry.recorded_at) + (entry.source_filename ? ` · ${entry.source_filename}` : "");
         main.append(title, date);
         const remove = document.createElement("button");
         remove.type = "button";
-        remove.className = "case-no-print self-start rounded-lg px-2.5 py-1.5 text-[11px] text-[#8A8F98] hover:text-[#FFB6BD] hover:bg-[#EF4444]/10 transition-all";
+        remove.className = "case-no-print self-start rounded-lg px-2.5 py-1.5 text-[11px] text-si-muted hover:text-si-danger hover:bg-si-danger/10 transition-all";
         if (this.demoMode) {
             remove.disabled = true;
             remove.classList.add("opacity-50", "cursor-not-allowed");
@@ -487,7 +500,7 @@ const personalCaseApp = {
         }
         top.append(main, remove);
         const summary = document.createElement("p");
-        summary.className = "mt-3 text-sm leading-relaxed text-[#B4B9C4]";
+        summary.className = "mt-3 text-sm leading-relaxed text-si-text-2";
         summary.textContent = entry.summary || this.defaultSummary(entry);
         const media = this.entryMedia(entry);
         const details = this.entryDetails(entry);
@@ -505,22 +518,22 @@ const personalCaseApp = {
         wrap.className = "mt-4 grid gap-3 sm:grid-cols-2";
         items.forEach((item) => {
             const figure = document.createElement("figure");
-            figure.className = "overflow-hidden rounded-xl border border-white/10 bg-[#080b12]";
+            figure.className = "overflow-hidden rounded-xl border border-white/10 si-viewer";
             const image = document.createElement("img");
             image.src = item.src;
             image.alt = item.alt || item.label || "病例可视化资料";
             image.loading = "lazy";
             image.className = "block h-44 w-full bg-black object-contain";
             const caption = document.createElement("figcaption");
-            caption.className = "grid gap-1 border-t border-white/8 px-3 py-2.5";
+            caption.className = "grid gap-1 border-t border-white/10 px-3 py-2.5";
             const label = document.createElement("strong");
-            label.className = "text-[11px] font-medium text-[#E4E8F8]";
+            label.className = "text-[11px] font-medium text-si-accent";
             label.textContent = item.label || "病例资料";
             const note = document.createElement("span");
-            note.className = "text-[10px] leading-relaxed text-[#9CA6BB]";
+            note.className = "text-[10px] leading-relaxed text-si-muted";
             note.textContent = item.caption || "";
             const tag = document.createElement("span");
-            tag.className = "mt-1 w-max rounded-full border border-[#A393FF]/25 bg-[#A393FF]/10 px-2 py-0.5 text-[9px] text-[#DDE1EB]";
+            tag.className = "mt-1 w-max rounded-full border border-si-accent/25 bg-si-accent/10 px-2 py-0.5 text-[9px] text-si-text";
             tag.textContent = item.type || "可视化资料";
             caption.append(label, note, tag);
             figure.append(image, caption);
@@ -567,7 +580,7 @@ const personalCaseApp = {
         wrap.className = "mt-3 flex flex-wrap gap-2";
         values.forEach(([label, value]) => {
             const chip = document.createElement("span");
-            chip.className = "rounded-lg border border-white/8 bg-white/[.035] px-2.5 py-1 text-[11px] leading-relaxed text-[#DDE1EB]";
+            chip.className = "rounded-lg border border-white/10 bg-white/[.035] px-2.5 py-1 text-[11px] leading-relaxed text-si-text";
             chip.textContent = `${label}：${value}`;
             wrap.append(chip);
         });
@@ -600,10 +613,10 @@ const personalCaseApp = {
             return;
         }
         const configuration = {
-            profile: ["个人资料", "Profile"],
-            clinical: ["录入临床复查", "Clinical follow-up"],
-            checkin: ["添加状态打卡", "Daily check-in"],
-            questionnaire: ["健康与功能问卷", "Health & function intake"],
+            profile: ["个人资料", "资料"],
+            clinical: ["录入临床复查", "临床复查"],
+            checkin: ["添加状态打卡", "状态打卡"],
+            questionnaire: ["健康与功能问卷", "健康问卷"],
         }[kind];
         this.el("case-modal-title").textContent = configuration[0];
         this.el("case-modal-eyebrow").textContent = configuration[1];
@@ -911,7 +924,7 @@ const personalCaseApp = {
             document.body.append(notice);
         }
         notice.textContent = message;
-        notice.className = `case-no-print fixed bottom-5 left-1/2 z-[70] -translate-x-1/2 rounded-xl border px-4 py-3 text-sm shadow-2xl backdrop-blur-xl transition-all ${type === "error" ? "border-[#EF4444]/40 bg-[#2B0A0D]/95 text-[#FFB6BD]" : "border-[#22C55E]/35 bg-[#071D10]/95 text-[#BBF7D0]"}`;
+        notice.className = `case-no-print fixed bottom-5 left-1/2 z-[70] -translate-x-1/2 rounded-xl border px-4 py-3 text-sm shadow-2xl backdrop-blur-xl transition-all ${type === "error" ? "border-si-danger/40 bg-si-surface text-si-danger" : "border-si-success/35 bg-si-surface text-si-success"}`;
         window.clearTimeout(this.flashTimer);
         this.flashTimer = window.setTimeout(() => notice.remove(), 3600);
     },

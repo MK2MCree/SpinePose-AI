@@ -1,0 +1,20 @@
+{
+  "package": "simple-keyboard/simple-keyboard-layouts",
+  "version": "3.4.282",
+  "commit": "9df00570dc2d0731bf13e90fc2101f177c1e10b3",
+  "license": "MIT",
+  "files": [
+    {
+      "file": "chinese.js",
+      "bytes": 37016,
+      "sha256": "3e749fac02e3dea2096af6322cc3b326e793e33c1ad1088887426b6527467139",
+      "source": "https://raw.githubusercontent.com/simple-keyboard/simple-keyboard-layouts/9df00570dc2d0731bf13e90fc2101f177c1e10b3/build/layouts/chinese.js"
+    },
+    {
+      "file": "LICENSE",
+      "bytes": 1098,
+      "sha256": "3e7a6ffdd52a77818028265c26af726192ef3b2c111da933c5614b6068edd86f",
+      "source": "https://raw.githubusercontent.com/simple-keyboard/simple-keyboard-layouts/9df00570dc2d0731bf13e90fc2101f177c1e10b3/LICENSE"
+    }
+  ]
+}

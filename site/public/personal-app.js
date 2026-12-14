@@ -543,12 +543,12 @@ const personalApp = {
         container.replaceChildren();
         if (!Array.isArray(slips) || slips.length === 0) {
             container.textContent = "未见明显节段滑脱异常。";
-            container.classList.remove("text-[#8A8F98]");
-            container.classList.add("text-[#22C55E]");
+            container.classList.remove("text-si-muted");
+            container.classList.add("text-si-success");
             return;
         }
-        container.classList.remove("text-[#22C55E]");
-        container.classList.add("text-[#B4B9C4]");
+        container.classList.remove("text-si-success");
+        container.classList.add("text-si-text-2");
         slips.forEach((slip) => {
             const row = document.createElement("div");
             row.className = "flex items-center justify-between gap-3 py-1.5 border-b border-white/5 last:border-0";
@@ -609,7 +609,8 @@ const personalApp = {
     setStatus(message, color) {
         const status = this.el("personal-status");
         status.textContent = message;
-        status.style.color = color || "#8A8F98";
+        const tones = { "#EF4444": "danger", "#22C55E": "success", "#86EFAC": "success", "#F59E0B": "warning", "#FDE68A": "warning" };
+        status.style.color = `var(--si-${tones[String(color).toUpperCase()] || "muted"})`;
     },
 
     wait(milliseconds) {

@@ -1,3 +1,13 @@
+FROM node:24-slim AS browser-build
+WORKDIR /source/site
+COPY site/package.json site/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY site/browser ./browser
+COPY site/vite.browser.config.ts ./vite.browser.config.ts
+COPY site/scripts/browser-notices.mjs ./scripts/browser-notices.mjs
+COPY web /source/web
+RUN npm run build:browser
+
 FROM python:3.10-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -19,7 +29,8 @@ RUN pip install --no-cache-dir --upgrade pip \
 
 COPY main.py model.py pseudoct_generator.py ai_report_service.py ./
 COPY mindspine ./mindspine
-COPY web ./web
+COPY knowledge_sources/clinical_v1_20260908/sources.json ./knowledge_sources/clinical_v1_20260908/sources.json
+COPY --from=browser-build /source/web ./web
 COPY weights ./weights
 
 RUN useradd --create-home --uid 10001 spineinsight \

@@ -6,12 +6,14 @@ boundaries. A track number identifies a trajectory, not a diagnosed person.
 from __future__ import annotations
 
 from contextlib import ExitStack
+from copy import copy
 from html import escape
 import hashlib
 import json
 import math
 from pathlib import Path
 import time
+from types import FunctionType, MethodType
 import zipfile
 
 ADAPTER_VERSION = "mindspine-gait-v2"
@@ -78,6 +80,42 @@ def resolve_device(requested="auto", allow_cpu_fallback=False, *, torch_module=N
         return "cpu", details
     details.update(error_code="cuda_preflight_failed", actual_device=None, fallback_reason=reason)
     raise GPUUnavailableError(reason + "。已在人体检测前停止，避免耗时几十分钟。请检查 CUDA 环境后重试，或明确选择 CPU 运行。", details)
+
+
+class _AttributeView:
+    """Read-through view with local overrides; never mutates the wrapped module."""
+
+    def __init__(self, target, **overrides):
+        self._target = target
+        self._overrides = overrides
+
+    def __getattr__(self, name):
+        return self._overrides[name] if name in self._overrides else getattr(self._target, name)
+
+
+def _classifier_with_runtime_name(classifier, runtime):
+    """Reuse the probed GPU name in the frozen classifier's metadata only.
+
+    Its predict() also calls self.metadata(), so adapt a shallow instance copy,
+    sharing the same model/weights. A function-local torch view replaces only
+    get_device_name: neither the external source nor global torch is patched.
+    Other metadata and all inference errors retain their original behavior.
+    """
+    metadata = classifier.metadata
+    if runtime.get("actual_device") != "cuda" or not isinstance(metadata, MethodType):
+        return classifier
+    original = metadata.__func__
+    torch = original.__globals__["torch"]
+    name = runtime["gpu_name"]
+    local_globals = dict(original.__globals__)
+    local_globals["torch"] = _AttributeView(
+        torch, cuda=_AttributeView(torch.cuda, get_device_name=lambda *args, **kwargs: name))
+    local_metadata = FunctionType(original.__code__, local_globals, original.__name__,
+                                  original.__defaults__, original.__closure__)
+    local_metadata.__kwdefaults__ = original.__kwdefaults__
+    adapted = copy(classifier)
+    adapted.metadata = MethodType(local_metadata, adapted)
+    return adapted
 
 
 def _digest(path):
@@ -394,6 +432,7 @@ def analyze_video(video_path, output_dir, model_dir, progress_callback=None, opt
     progress("loading", "正在校验并加载检测、分割和 ScoNet 权重（" + device.upper() + "）", .01)
     t = time.perf_counter()
     frontend, classifier = upstream._models(model_dir, device)
+    classifier = _classifier_with_runtime_name(classifier, runtime)
     timings["model_loading"] = round(time.perf_counter() - t, 3)
     key = _cache_key(path, model_dir, start, end, min(upstream.ANALYSIS_FPS, info["fps"]), upstream)
     t = time.perf_counter()

@@ -1,5 +1,7 @@
 const PSEUDOCT_MODE_TRANSFER = "transfer";
 const PSEUDOCT_MODE_SOURCE = "source_direct";
+// Status calls pass the legacy palette; map it onto theme tokens.
+const STATUS_TONES = { "#8A8F98": "muted", "#EF4444": "danger", "#22C55E": "success", "#5E6AD2": "primary", "#F59E0B": "warning" };
 
 const app = {
     mode: "xray",
@@ -38,10 +40,10 @@ const app = {
     saveDirectoryHandle: null,
     saveDirectoryName: "",
 
-    classActiveTab: "relative flex-1 py-1.5 px-3 rounded-lg text-[13px] font-medium text-white bg-white/[0.06] shadow-[0_0_15px_rgba(255,255,255,0.05),inset_0_1px_rgba(255,255,255,0.1)] border border-white/10 transition-all duration-300 ease-out btn-glow overflow-hidden z-10",
-    classInactiveTab: "relative flex-1 py-1.5 px-3 rounded-lg text-[13px] font-medium text-[#8A8F98] hover:text-white hover:bg-white/[0.03] border border-transparent transition-all duration-300 ease-out btn-glow overflow-hidden z-0",
-    classActiveMiniTab: "flex-1 py-2 rounded-lg text-[12px] font-medium text-white bg-white/[0.08] border border-white/10 shadow-[0_0_18px_rgba(94,106,210,0.18)]",
-    classInactiveMiniTab: "flex-1 py-2 rounded-lg text-[12px] font-medium text-[#8A8F98] hover:text-white hover:bg-white/[0.03] border border-transparent",
+    classActiveTab: "si-rail-tab is-active",
+    classInactiveTab: "si-rail-tab",
+    classActiveMiniTab: "si-seg-btn is-active",
+    classInactiveMiniTab: "si-seg-btn",
 
     init() {
         this.configureRuntimeMode();
@@ -314,7 +316,7 @@ const app = {
     getReportAudienceHint(audience) {
         if (audience === "personal") {
             if (this.reportAiEnabled && this.reportAiReady) {
-                return "当前会在个人版 PDF 后追加一页 DeepSeek 增强解读。";
+                return "当前会在个人版 PDF 后追加一页 AI 润色解读（由 DeepSeek 生成）。";
             }
             return "个人版会把结果翻译成更易懂的语言，便于患者和家属查看。";
         }
@@ -351,7 +353,7 @@ const app = {
 
     toggleReportAI() {
         if (!this.reportAiReady) {
-            this.setStatus("未检测到 DeepSeek 配置，请先完成后端配置", "#EF4444");
+            this.setStatus("AI 润色尚未开启，请联系管理员在服务端配置", "#F59E0B");
             return;
         }
         if (!this.reportAiEnabled) {
@@ -359,13 +361,13 @@ const app = {
                 "开启后，系统会把当前病例的测量角度、滑脱结果和分析模式发送给 DeepSeek 生成个人版解读；不会发送原始影像或文件名。是否同意？"
             );
             if (!accepted) {
-                this.setStatus("已取消 DeepSeek 增强", "#8A8F98");
+                this.setStatus("已取消 AI 润色", "#8A8F98");
                 return;
             }
         }
         this.reportAiEnabled = !this.reportAiEnabled;
         this.updateReportAudienceButtons();
-        this.setStatus(this.reportAiEnabled ? "DeepSeek 增强已开启" : "DeepSeek 增强已关闭", "#8A8F98");
+        this.setStatus(this.reportAiEnabled ? "AI 润色已开启" : "AI 润色已关闭", "#8A8F98");
     },
 
     updateReportAudienceButtons() {
@@ -388,29 +390,29 @@ const app = {
         }
 
         if (aiStatusEl) {
-            aiStatusEl.innerText = this.reportAiReady ? `已连接 ${this.reportAiModel}` : "未配置 DeepSeek";
-            aiStatusEl.className = this.reportAiReady ? "text-[11px] text-[#22C55E]" : "text-[11px] text-[#EF4444]";
+            aiStatusEl.innerText = this.reportAiReady ? `已连接 ${this.reportAiModel}` : "未启用";
+            aiStatusEl.className = this.reportAiReady ? "si-badge success" : "si-badge";
         }
 
         if (aiBtn) {
             aiBtn.disabled = !this.reportAiReady;
             if (this.reportAiReady && this.reportAiEnabled) {
-                aiBtn.className = "w-full py-2.5 bg-[#5E6AD2] hover:bg-[#6B79E4] text-white rounded-xl text-sm font-medium transition-all shadow-[0_0_15px_rgba(94,106,210,0.25)]";
-                aiBtn.innerHTML = `<i class="fa-solid fa-sparkles mr-2"></i>DeepSeek 增强：已开启`;
+                aiBtn.className = "w-full py-2.5 bg-si-primary hover:bg-si-primary-hover text-si-on-primary rounded-xl text-sm font-medium transition-all";
+                aiBtn.innerHTML = `<i class="fa-solid fa-sparkles mr-2"></i>AI 润色：已开启`;
             } else if (this.reportAiReady) {
-                aiBtn.className = "w-full py-2.5 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl text-sm font-medium transition-all text-[#B4B9C4] hover:text-white";
-                aiBtn.innerHTML = `<i class="fa-solid fa-sparkles mr-2"></i>DeepSeek 增强：已关闭`;
+                aiBtn.className = "w-full py-2.5 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl text-sm font-medium transition-all text-si-text-2 hover:text-white";
+                aiBtn.innerHTML = `<i class="fa-solid fa-sparkles mr-2"></i>AI 润色：已关闭`;
             } else {
-                aiBtn.className = "w-full py-2.5 bg-white/5 border border-white/10 rounded-xl text-sm font-medium transition-all text-[#8A8F98] cursor-not-allowed";
-                aiBtn.innerHTML = `<i class="fa-solid fa-key mr-2"></i>DeepSeek 未配置`;
+                aiBtn.className = "w-full py-2.5 bg-white/5 border border-white/10 rounded-xl text-sm font-medium transition-all text-si-muted cursor-not-allowed";
+                aiBtn.innerHTML = `<i class="fa-solid fa-lock mr-2"></i>AI 润色暂不可用`;
             }
         }
 
         if (aiHintEl) {
             if (!this.reportAiReady) {
-                aiHintEl.innerText = "请先配置 DEEPSEEK_API_KEY。";
+                aiHintEl.innerText = "AI 润色由管理员在服务端开启后可用，不影响测算与报告导出。";
             } else if (this.reportAudience === "doctor") {
-                aiHintEl.innerText = "DeepSeek 增强仅作用于个人版报告。";
+                aiHintEl.innerText = "AI 润色仅作用于个人版报告。";
             } else if (this.reportAiEnabled) {
                 aiHintEl.innerText = `已同意发送测量指标（不含原始影像和文件名），当前模型：${this.reportAiModel}。`;
             } else {
@@ -973,24 +975,24 @@ const app = {
 
         const job = this.xrayBatchJob;
         if (!job) {
-            list.innerHTML = `<p class="opacity-50 uppercase tracking-widest text-[10px] text-center mt-1">等待文件夹导入...</p>`;
+            list.innerHTML = `<p class="opacity-50 text-[10px] text-center mt-1">等待文件夹导入...</p>`;
             return;
         }
 
         if (!Array.isArray(job.items) || job.items.length === 0) {
-            list.innerHTML = `<p class="opacity-50 uppercase tracking-widest text-[10px] text-center mt-1">${this.escapeHtml(job.message || "正在处理...")}</p>`;
+            list.innerHTML = `<p class="opacity-50 text-[10px] text-center mt-1">${this.escapeHtml(job.message || "正在处理...")}</p>`;
             return;
         }
 
         list.innerHTML = job.items.map((item, index) => {
             const active = index === this.selectedXrayBatchIndex;
             const activeClass = active
-                ? "border-[#5E6AD2]/60 bg-white/[0.06] shadow-[0_0_18px_rgba(94,106,210,0.25)]"
+                ? "border-si-primary/60 bg-white/[0.06] "
                 : "border-white/5 bg-white/[0.02] hover:bg-white/[0.05]";
             const thumb = item.oriented_url || item.preview_url || "";
             const note = item.was_flipped ? "已镜像为朝左" : (item.orientation_label || "朝向未知");
             const statusText = item.status === "success" ? "成功" : "失败";
-            const statusColor = item.status === "success" ? "text-[#22C55E]" : "text-[#EF4444]";
+            const statusColor = item.status === "success" ? "text-si-success" : "text-si-danger";
 
             return `
                 <button
@@ -1000,13 +1002,13 @@ const app = {
                 >
                     <div class="flex gap-3">
                         <div class="w-16 h-20 rounded-lg border border-white/10 bg-black/40 overflow-hidden shrink-0">
-                            ${thumb ? `<img src="${thumb}" class="w-full h-full object-cover" alt="Xray Batch Preview">` : `<div class="w-full h-full flex items-center justify-center text-[10px] text-[#8A8F98]">N/A</div>`}
+                            ${thumb ? `<img src="${thumb}" class="w-full h-full object-cover" alt="Xray Batch Preview">` : `<div class="w-full h-full flex items-center justify-center text-[10px] text-si-muted">N/A</div>`}
                         </div>
                         <div class="min-w-0 flex-1">
                             <div class="text-[12px] text-white font-medium truncate">${this.escapeHtml(item.filename)}</div>
                             <div class="text-[10px] ${statusColor} mt-1">${statusText}</div>
-                            <div class="text-[10px] text-[#8A8F98] mt-1">${this.escapeHtml(note)}</div>
-                            <div class="text-[10px] text-[#8A8F98] mt-1">${this.escapeHtml(item.note || "--")}</div>
+                            <div class="text-[10px] text-si-muted mt-1">${this.escapeHtml(note)}</div>
+                            <div class="text-[10px] text-si-muted mt-1">${this.escapeHtml(item.note || "--")}</div>
                         </div>
                     </div>
                 </button>
@@ -1022,19 +1024,19 @@ const app = {
 
         const job = this.rgbBatchJob;
         if (!job) {
-            list.innerHTML = `<p class="opacity-50 uppercase tracking-widest text-[10px] text-center mt-1">等待文件夹导入...</p>`;
+            list.innerHTML = `<p class="opacity-50 text-[10px] text-center mt-1">等待文件夹导入...</p>`;
             return;
         }
 
         if (!Array.isArray(job.items) || job.items.length === 0) {
-            list.innerHTML = `<p class="opacity-50 uppercase tracking-widest text-[10px] text-center mt-1">${this.escapeHtml(job.message || "正在处理...")}</p>`;
+            list.innerHTML = `<p class="opacity-50 text-[10px] text-center mt-1">${this.escapeHtml(job.message || "正在处理...")}</p>`;
             return;
         }
 
         list.innerHTML = job.items.map((item, index) => {
             const active = index === this.selectedRgbBatchIndex;
             const activeClass = active
-                ? "border-[#5E6AD2]/60 bg-white/[0.06] shadow-[0_0_18px_rgba(94,106,210,0.25)]"
+                ? "border-si-primary/60 bg-white/[0.06] "
                 : "border-white/5 bg-white/[0.02] hover:bg-white/[0.05]";
             const thumb = item.crop_url || item.detected_url || item.left_url || "";
             const note = item.crop_url ? "已自动裁剪" : "未检测到 ROI";
@@ -1043,7 +1045,7 @@ const app = {
                 : "ROI --";
             const orientText = item.was_flipped ? "已镜像为朝左" : (item.orientation_label || "朝向未知");
             const statusText = item.status === "success" ? "成功" : "失败";
-            const statusColor = item.status === "success" ? "text-[#22C55E]" : "text-[#EF4444]";
+            const statusColor = item.status === "success" ? "text-si-success" : "text-si-danger";
 
             return `
                 <button
@@ -1053,14 +1055,14 @@ const app = {
                 >
                     <div class="flex gap-3">
                         <div class="w-16 h-20 rounded-lg border border-white/10 bg-black/40 overflow-hidden shrink-0">
-                            ${thumb ? `<img src="${thumb}" class="w-full h-full object-cover" alt="RGB Batch Preview">` : `<div class="w-full h-full flex items-center justify-center text-[10px] text-[#8A8F98]">N/A</div>`}
+                            ${thumb ? `<img src="${thumb}" class="w-full h-full object-cover" alt="RGB Batch Preview">` : `<div class="w-full h-full flex items-center justify-center text-[10px] text-si-muted">N/A</div>`}
                         </div>
                         <div class="min-w-0 flex-1">
                             <div class="text-[12px] text-white font-medium truncate">${this.escapeHtml(item.filename)}</div>
                             <div class="text-[10px] ${statusColor} mt-1">${statusText}</div>
-                            <div class="text-[10px] text-[#8A8F98] mt-1">${this.escapeHtml(orientText)}</div>
-                            <div class="text-[10px] text-[#8A8F98] mt-1">${this.escapeHtml(confText)}</div>
-                            <div class="text-[10px] text-[#8A8F98] mt-1">${this.escapeHtml(note)}</div>
+                            <div class="text-[10px] text-si-muted mt-1">${this.escapeHtml(orientText)}</div>
+                            <div class="text-[10px] text-si-muted mt-1">${this.escapeHtml(confText)}</div>
+                            <div class="text-[10px] text-si-muted mt-1">${this.escapeHtml(note)}</div>
                         </div>
                     </div>
                 </button>
@@ -1146,7 +1148,7 @@ const app = {
             this.setStatus("当前没有可保存的 X 光批处理结果", "#EF4444");
             return;
         }
-        await this.saveEntriesToDirectory(entries, `MindSpine_Xray_Left_${Date.now()}`);
+        await this.saveEntriesToDirectory(entries, `SpineInsight_Xray_Left_${Date.now()}`);
     },
 
     async saveRgbBatchVariant(variant) {
@@ -1161,7 +1163,7 @@ const app = {
             detected: "Detected",
             crop: "Cropped",
         };
-        await this.saveEntriesToDirectory(entries, `MindSpine_RGB_${labelMap[variant] || "Batch"}_${Date.now()}`);
+        await this.saveEntriesToDirectory(entries, `SpineInsight_RGB_${labelMap[variant] || "Batch"}_${Date.now()}`);
     },
 
     updateRgbOutputDirectoryUI() {
@@ -1926,14 +1928,14 @@ const app = {
             this.setStatus("当前没有可保存的图像", "#EF4444");
             return;
         }
-        this.downloadUrl(mainImg.src, `MindSpine_${Date.now()}.png`);
+        this.downloadUrl(mainImg.src, `SpineInsight_${Date.now()}.png`);
         this.setStatus("当前主视图已开始下载", "#22C55E");
     },
 
     downloadUrl(url, filename) {
         const link = document.createElement("a");
         link.href = url;
-        link.download = filename || `MindSpine_${Date.now()}.png`;
+        link.download = filename || `SpineInsight_${Date.now()}.png`;
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
@@ -2058,7 +2060,7 @@ const app = {
             valLCI.innerHTML = `--<span class="text-[11px] ml-0.5 opacity-70">mm</span>`;
             valLLNear.innerHTML = `--<span class="text-[11px] ml-0.5 opacity-70">°</span>`;
             valLLFar.innerHTML = `--<span class="text-[11px] ml-0.5 opacity-70">°</span>`;
-            slipContainer.innerHTML = `<p class="opacity-50 uppercase tracking-widest text-[10px] text-center mt-1">等待扫描...</p>`;
+            slipContainer.innerHTML = `<p class="opacity-50 text-[10px] text-center mt-1">等待扫描...</p>`;
             return;
         }
 
@@ -2080,17 +2082,17 @@ const app = {
         applyValue(valLLFar, angles.LL_FAR, "°");
 
         if (!slipList || slipList.length === 0) {
-            slipContainer.innerHTML = `<p class="text-[#22C55E] tracking-wider text-[11px] mt-2 text-center">未见明显滑脱异常</p>`;
+            slipContainer.innerHTML = `<p class="text-si-success text-[11px] mt-2 text-center">未见明显滑脱异常</p>`;
             return;
         }
 
         let html = "";
         slipList.forEach((item) => {
             const badge = item.is_ant
-                ? `<span class="px-2 py-0.5 rounded text-[10px] bg-[#EF4444]/10 text-[#EF4444] border border-[#EF4444]/40">前滑脱</span>`
+                ? `<span class="px-2 py-0.5 rounded text-[10px] bg-si-danger/10 text-si-danger border border-si-danger/40">前滑脱</span>`
                 : item.is_retro
-                    ? `<span class="px-2 py-0.5 rounded text-[10px] bg-[#EF4444]/10 text-[#EF4444] border border-[#EF4444]/40">后滑脱</span>`
-                    : `<span class="px-2 py-0.5 rounded text-[10px] bg-[#22C55E]/10 text-[#22C55E] border border-[#22C55E]/40">正常</span>`;
+                    ? `<span class="px-2 py-0.5 rounded text-[10px] bg-si-danger/10 text-si-danger border border-si-danger/40">后滑脱</span>`
+                    : `<span class="px-2 py-0.5 rounded text-[10px] bg-si-success/10 text-si-success border border-si-success/40">正常</span>`;
 
             const sign = item.distance > 0 ? "+" : "";
             html += `
@@ -2112,17 +2114,17 @@ const app = {
         }
 
         if (!data) {
-            container.innerHTML = `<p class="text-[#EF4444] text-[11px] text-center mt-1 font-medium tracking-widest">未检测到目标</p>`;
+            container.innerHTML = `<p class="text-si-danger text-[11px] text-center mt-1 font-medium">未检测到目标</p>`;
             return;
         }
 
         container.innerHTML = `
             <div class="flex justify-between items-center border-b border-white/5 pb-2">
-                <span class="text-[11px] text-[#8A8F98] uppercase tracking-widest">置信度</span>
-                <span class="text-[#22C55E] font-bold text-[15px]">${(Number(data.conf || 0) * 100).toFixed(1)}%</span>
+                <span class="text-[11px] text-si-muted">置信度</span>
+                <span class="text-si-success font-bold text-[15px]">${(Number(data.conf || 0) * 100).toFixed(1)}%</span>
             </div>
             <div class="flex justify-between items-start mt-2 gap-3">
-                <span class="text-[11px] text-[#8A8F98] uppercase tracking-widest">坐标</span>
+                <span class="text-[11px] text-si-muted">坐标</span>
                 <span class="text-white font-mono text-[10px] opacity-80 break-all">[${(data.box || []).join(", ")}]</span>
             </div>
         `;
@@ -2151,8 +2153,8 @@ const app = {
 
         statusEl.innerText = service.ready ? "已就绪" : "未就绪";
         statusEl.className = service.ready
-            ? "text-[12px] font-semibold text-[#22C55E] text-right"
-            : "text-[12px] font-semibold text-[#EF4444] text-right";
+            ? "text-[12px] font-semibold text-si-success text-right"
+            : "text-[12px] font-semibold text-si-danger text-right";
 
         modeEl.innerText = service.mode_label || this.getPseudoCTModeLabel(this.pseudoctInferenceMode);
         checkpointEl.innerText = service.checkpoint_name || "--";
@@ -2210,14 +2212,14 @@ const app = {
         }
 
         if (!this.pseudoctItems || this.pseudoctItems.length === 0) {
-            list.innerHTML = `<p class="opacity-50 uppercase tracking-widest text-[10px] text-center mt-1">等待导入...</p>`;
+            list.innerHTML = `<p class="opacity-50 text-[10px] text-center mt-1">等待导入...</p>`;
             return;
         }
 
         list.innerHTML = this.pseudoctItems.map((item, index) => {
             const active = index === this.selectedPseudoCTIndex;
             const activeClass = active
-                ? "border-[#5E6AD2]/60 bg-white/[0.06] shadow-[0_0_18px_rgba(94,106,210,0.25)]"
+                ? "border-si-primary/60 bg-white/[0.06] "
                 : "border-white/5 bg-white/[0.02] hover:bg-white/[0.05]";
 
             const secondLine = item.inference_mode === PSEUDOCT_MODE_SOURCE
@@ -2238,9 +2240,9 @@ const app = {
                         >
                         <div class="min-w-0 flex-1">
                             <div class="text-[12px] text-white font-medium truncate">${this.escapeHtml(item.filename)}</div>
-                            <div class="text-[10px] text-[#8A8F98] mt-1">${this.escapeHtml(item.mode_label || this.getPseudoCTModeLabel(item.inference_mode))}</div>
-                            <div class="text-[10px] text-[#8A8F98] mt-1">${this.escapeHtml(secondLine)}</div>
-                            <div class="text-[10px] text-[#8A8F98] mt-1">${this.escapeHtml(this.getPseudoCTDisplayInputLabel(item))}</div>
+                            <div class="text-[10px] text-si-muted mt-1">${this.escapeHtml(item.mode_label || this.getPseudoCTModeLabel(item.inference_mode))}</div>
+                            <div class="text-[10px] text-si-muted mt-1">${this.escapeHtml(secondLine)}</div>
+                            <div class="text-[10px] text-si-muted mt-1">${this.escapeHtml(this.getPseudoCTDisplayInputLabel(item))}</div>
                         </div>
                     </div>
                 </button>
@@ -2292,8 +2294,9 @@ const app = {
             statusBar.innerText = message;
         }
         if (dot) {
-            dot.style.backgroundColor = colorHex;
-            dot.style.boxShadow = `0 0 12px ${colorHex}`;
+            const tone = STATUS_TONES[String(colorHex).toUpperCase()] || "muted";
+            dot.style.backgroundColor = `var(--si-${tone})`;
+            dot.style.boxShadow = `0 0 0 3px rgb(var(--si-${tone}-rgb) / .18)`;
         }
     },
 
@@ -2305,60 +2308,13 @@ const app = {
             return;
         }
 
-        let scale = 1;
-        let panning = false;
-        let pointX = 0;
-        let pointY = 0;
-        let startX = 0;
-        let startY = 0;
-
-        const setTransform = () => {
-            wrapper.style.transform = `translate(${pointX}px, ${pointY}px) scale(${scale}) scaleX(${this.mirrorX})`;
-        };
-
-        window.refreshPanZoomTransform = setTransform;
-
-        window.resetPanZoom = () => {
-            scale = 1;
-            pointX = 0;
-            pointY = 0;
-            setTransform();
-        };
-
-        container.addEventListener("mousedown", (event) => {
-            event.preventDefault();
-            panning = true;
-            startX = event.clientX - pointX;
-            startY = event.clientY - pointY;
+        const viewer = window.WorkspaceControls.mountViewer({
+            container,
+            wrapper,
+            mirror: () => this.mirrorX,
         });
-
-        window.addEventListener("mousemove", (event) => {
-            if (!panning) {
-                return;
-            }
-            pointX = event.clientX - startX;
-            pointY = event.clientY - startY;
-            setTransform();
-        });
-
-        window.addEventListener("mouseup", () => {
-            panning = false;
-        });
-        container.addEventListener("mouseleave", () => {
-            panning = false;
-        });
-
-        container.addEventListener("wheel", (event) => {
-            event.preventDefault();
-            const delta = event.wheelDelta ? event.wheelDelta : -event.deltaY;
-            scale = delta > 0 ? scale * 1.1 : scale / 1.1;
-            scale = Math.max(0.1, Math.min(scale, 10));
-            setTransform();
-        });
-
-        container.addEventListener("dblclick", () => {
-            window.resetPanZoom();
-        });
+        window.refreshPanZoomTransform = viewer.refresh;
+        window.resetPanZoom = viewer.reset;
     },
 
     initDragAndDrop() {

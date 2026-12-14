@@ -1,0 +1,37 @@
+#terminal-touch-keyboard{position:fixed;inset:auto 0 0;z-index:11000;box-sizing:border-box;padding:8px max(12px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom));background:var(--si-surface,#fff);color:var(--si-text,#1b1830);border-top:1px solid var(--si-line,#e8e4f3);box-shadow:0 -12px 36px #24144520;font:500 18px var(--si-font,system-ui);touch-action:manipulation}
+#terminal-touch-keyboard[hidden]{display:none!important}
+#terminal-zh-keyboard{position:fixed;inset:auto 0 0;z-index:11000;padding:6px 12px max(6px,env(safe-area-inset-bottom));background:var(--si-surface,#fff);border-top:1px solid var(--si-line,#e8e4f3);box-shadow:0 -8px 24px #24144520}
+#terminal-zh-keyboard[hidden],#terminal-touch-keyboard button[hidden]{display:none!important}
+#terminal-zh-keyboard .wow-brand{align-self:center;margin-right:auto;color:var(--si-accent,#5b3fd6);font-weight:650}
+.wowtype{max-width:1040px;margin:auto;font:500 20px system-ui,sans-serif}
+.wow-bar,.wow-row,.wow-choices{display:flex;gap:6px;align-items:center}
+.wow-bar{height:52px;min-width:0}
+.wow-preedit{max-width:26%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--si-accent,#5b3fd6);font-size:16px}
+.wow-choices{overflow-x:auto;min-width:0;flex:1;touch-action:pan-x}
+.wowtype button{box-sizing:border-box;min-height:46px;border:1px solid var(--si-line,#dedcea);border-radius:8px;background:var(--si-surface-2,#f4f2fb);color:var(--si-text,#1b1830);font:inherit;touch-action:manipulation}
+.wow-choices button{flex:none;padding:0 16px;white-space:nowrap;touch-action:pan-x}
+.wow-choices button:first-child{color:var(--si-accent,#5b3fd6);font-weight:650}
+.wow-row{margin:4px 0}.wow-row button{flex:1}.wow-row .wide{flex:3}
+#terminal-zh-keyboard .terminal-touch-toolbar{justify-content:flex-end;gap:8px;margin-bottom:4px}
+#terminal-zh-keyboard .terminal-touch-toolbar button{flex:none;min-height:42px;min-width:76px;padding:4px 14px;font-size:16px;touch-action:manipulation}
+#terminal-zh-keyboard .zhk{width:100%;max-width:1040px;height:clamp(232px,34vh,280px);min-height:0;margin:0 auto;box-shadow:none;--primary-color:var(--si-primary,#6949d6);--key-font-size:21px}
+#terminal-touch-keyboard button{font:inherit;color:inherit;cursor:pointer;min-height:48px;min-width:48px;touch-action:manipulation}
+.terminal-touch-toolbar{display:flex;gap:7px;max-width:1040px;margin:0 auto 5px}
+.terminal-touch-toolbar button{flex:1;background:var(--si-surface-2,#f4f2fb);border:1px solid var(--si-line,#e8e4f3);border-radius:10px;font-size:16px!important}
+.terminal-touch-toolbar button[aria-pressed=true]{color:var(--si-on-primary,#fff)!important;background:var(--si-primary,#6a4be4);border-color:var(--si-primary,#6a4be4)}
+.terminal-touch-toolbar button:disabled{opacity:.35;cursor:default}
+.terminal-touch-candidatebar{display:flex;align-items:center;gap:12px;max-width:1040px;min-height:52px;margin:auto;overflow:hidden}
+.terminal-touch-composition{font-size:18px;color:var(--si-accent,#5b3fd6);max-width:220px;overflow:hidden;white-space:nowrap}
+.terminal-touch-candidates{display:flex;gap:6px;overflow-x:auto;overscroll-behavior:contain;min-width:0;scrollbar-width:thin;touch-action:pan-x}
+.terminal-touch-candidates button{touch-action:pan-x!important}
+.terminal-touch-candidates button{flex:0 0 auto;background:var(--si-primary-soft,#f0ecfe);border:1px solid var(--si-primary-line,#d8cefc);border-radius:9px;padding:0 12px;font-size:22px!important}
+#terminal-touch-keyboard .terminal-touch-keys{max-width:1040px;margin:auto;background:transparent;padding:3px 0 0;overflow-x:auto;border-radius:0;font:inherit}
+#terminal-touch-keyboard .hg-row{min-width:520px;gap:6px;margin-bottom:6px}
+#terminal-touch-keyboard .hg-row .hg-button{margin-right:0;min-width:48px;height:48px;border:1px solid var(--si-line,#e8e4f3);border-bottom:2px solid var(--si-line-strong,#d9d3ec);background:var(--si-surface-2,#f4f2fb);color:var(--si-text,#1b1830);border-radius:10px;box-shadow:none;font:inherit;padding:4px 7px}
+#terminal-touch-keyboard .hg-button.hg-activeButton,#terminal-touch-keyboard button:active{background:var(--si-primary-soft,#f0ecfe);color:var(--si-accent,#5b3fd6)}
+#terminal-touch-keyboard .hg-button-space{flex-grow:5}
+#terminal-touch-keyboard .hg-button-enter{background:var(--si-primary,#6a4be4);color:var(--si-on-primary,#fff)}
+#terminal-touch-keyboard :focus-visible{outline:3px solid var(--si-primary,#6a4be4);outline-offset:1px}
+html[data-terminal=true] body.terminal-keyboard-visible{padding-bottom:340px;scroll-padding-bottom:360px}
+html[data-terminal=true] body.terminal-keyboard-visible .terminal-keyboard-toggle{display:none}
+@media(max-width:640px){#terminal-touch-keyboard{padding-left:6px;padding-right:6px}.terminal-touch-toolbar{gap:4px}.terminal-touch-toolbar button{font-size:14px!important}.terminal-touch-composition{max-width:100px}}

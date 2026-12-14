@@ -24,7 +24,7 @@ const healthAgent = {
     flash(message, error = false) {
         const node = this.el("agent-toast");
         node.textContent = message;
-        node.style.color = error ? "#b42318" : "#666";
+        node.style.color = error ? "var(--si-danger)" : "var(--si-muted)";
     },
     triageName(risk) {
         return { routine: "常规随访", attention: "谨慎随访", soon: "尽快线下复核", urgent: "优先线下评估", incomplete: "信息不完整" }[risk] || "待完成问卷";
@@ -173,7 +173,7 @@ const healthAgent = {
         const drafts = actions.filter((action) => action.state === "draft");
         const completed = actions.filter((action) => action.state !== "draft");
         if (!drafts.length && !completed.length) {
-            const empty = document.createElement("p"); empty.className = "mt-3 text-xs text-[#9299A8]"; empty.textContent = "暂无待确认动作。已确认任务会保留在健康档案中。"; list.append(empty); return;
+            const empty = document.createElement("p"); empty.className = "mt-3 text-xs text-si-muted"; empty.textContent = "暂无待确认动作。已确认任务会保留在健康档案中。"; list.append(empty); return;
         }
         completed.forEach((action) => {
             const card = document.createElement("article"); card.className = "queue-card";

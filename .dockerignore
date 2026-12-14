@@ -16,4 +16,10 @@ doc_extracts_current
 doc_extracts_filled
 optimized_docs
 tools
+.analysis_tmp
+mobile
+docs
+site/.npm-cache
+site/test-results
+site/playwright-report
 

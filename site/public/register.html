@@ -4,40 +4,59 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="创建脊见智诊本地账号">
-    <title>注册｜脊见智诊 SpineInsight</title>
-    <link rel="icon" type="image/png" href="favicon.png">
+    <title>注册 · 脊见智诊 SpineInsight</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="brand/favicon-32.png">
+    <link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
+    <script src="theme.js"></script>
+    <link rel="stylesheet" href="theme.css">
     <link rel="stylesheet" href="vendor/fontawesome-free-6.0.0/css/all.min.css">
     <link rel="stylesheet" href="auth.css">
 </head>
 <body class="auth-page" data-page="register">
-    <div class="auth-grid"></div>
-    <main class="auth-shell">
-        <section class="auth-intro" aria-label="产品介绍">
-            <a class="auth-brand" href="index.html"><span class="auth-brand-mark"><img src="logo.png" alt=""></span><span>SpineInsight</span></a>
-            <h1>从这里开始<br>建立你的工作台。</h1>
-            <p>使用用户名和密码创建本地账号。你可以现在上传头像，也可以先使用默认圆形头像。</p>
+    <div class="auth">
+        <section class="auth-story" aria-label="产品介绍">
+            <a href="index.html" aria-label="返回脊见智诊首页">
+                <img class="auth-logo logo-light" src="brand/lockup-light.png" alt="脊见智诊 SpineInsight" width="218" height="52">
+                <img class="auth-logo logo-dark" src="brand/lockup-dark.png" alt="脊见智诊 SpineInsight" width="218" height="52">
+            </a>
+            <div class="auth-story-body">
+                <h1>创建账号，<br>开始建立你的健康档案</h1>
+                <ul class="auth-points">
+                    <li><span class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span><span><b>本机账号</b>用户名与密码保存在当前服务的本地数据库</span></li>
+                    <li><span class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4"/></svg></span><span><b>私有病例</b>检测结果只对当前账号可见，可随时导出报告</span></li>
+                    <li><span class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span><span><b>头像可选</b>现在上传，或先使用默认圆形头像</span></li>
+                </ul>
+            </div>
+            <p class="auth-legal">本系统用于辅助筛查与随访管理，不作为最终医疗诊断依据。</p>
         </section>
-        <section class="auth-card" aria-labelledby="register-title">
-            <h2 id="register-title">创建账号</h2>
-            <p>账号信息仅保存于当前服务的本地数据库。</p>
-            <form id="register-form" novalidate>
-                <div class="avatar-upload">
-                    <label class="avatar-picker" for="register-avatar" aria-label="选择头像">
-                        <img id="avatar-preview" alt="头像预览" hidden>
-                        <span id="avatar-placeholder"><i class="fa-solid fa-plus"></i><b>添加头像</b></span>
-                        <input id="register-avatar" name="avatar" type="file" accept="image/jpeg,image/png,image/webp">
-                    </label>
-                    <small>可选 · JPG、PNG 或 WebP，最大 2 MB</small>
-                </div>
-                <div class="auth-field"><label for="register-username">用户名</label><input id="register-username" name="username" autocomplete="username" maxlength="32" required placeholder="2–32 位，支持中文、字母和数字"></div>
-                <div class="auth-field"><label for="register-password">密码</label><input id="register-password" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="256" required placeholder="至少 8 位"></div>
-                <div class="auth-field"><label for="register-password-confirm">确认密码</label><input id="register-password-confirm" name="password_confirm" type="password" autocomplete="new-password" minlength="8" maxlength="256" required placeholder="再次输入密码"></div>
-                <p id="register-message" class="auth-message" aria-live="polite"></p>
-                <button id="register-submit" class="auth-submit" type="submit">创建账号</button>
-            </form>
-            <p class="auth-footnote">已经有账号？ <a href="login.html">登录</a></p>
+
+        <section class="auth-panel">
+            <div class="auth-top">
+                <a class="si-btn si-btn-ghost si-btn-sm" href="index.html"><svg class="auth-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>返回首页</a>
+                <div data-theme-switch></div>
+            </div>
+            <div class="auth-card" aria-labelledby="register-title">
+                <div><h2 id="register-title">创建账号</h2><p class="auth-sub">账号信息仅保存于当前服务的本地数据库</p></div>
+                <form id="register-form" class="auth-card" style="padding:0;width:100%" novalidate>
+                    <div class="avatar-upload">
+                        <label class="avatar-picker" for="register-avatar" aria-label="选择头像">
+                            <img id="avatar-preview" alt="头像预览" hidden>
+                            <span id="avatar-placeholder"><i class="fa-solid fa-plus"></i><b>添加头像</b></span>
+                            <input id="register-avatar" name="avatar" type="file" accept="image/jpeg,image/png,image/webp">
+                        </label>
+                        <small>可选 · JPG、PNG 或 WebP，最大 2 MB</small>
+                    </div>
+                    <div class="auth-field"><label for="register-username">用户名</label><input id="register-username" name="username" autocomplete="username" maxlength="32" required placeholder="2–32 位，支持中文、字母和数字"></div>
+                    <div class="auth-field"><label for="register-password">密码</label><div class="auth-password"><input id="register-password" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="256" required placeholder="至少 8 位"><button type="button" data-toggle-password="register-password" aria-label="显示密码" aria-pressed="false"><svg class="auth-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>
+                    <div class="auth-field"><label for="register-password-confirm">确认密码</label><input id="register-password-confirm" name="password_confirm" type="password" autocomplete="new-password" minlength="8" maxlength="256" required placeholder="再次输入密码"></div>
+                    <p id="register-message" class="auth-message" aria-live="polite"></p>
+                    <button id="register-submit" class="si-btn si-btn-primary auth-submit" type="submit">创建账号</button>
+                </form>
+                <p class="auth-footnote">已经有账号？ <a href="login.html">登录</a></p>
+            </div>
         </section>
-    </main>
+    </div>
     <script src="auth.js"></script>
+    <script src="auth-ui.js"></script>
 </body>
 </html>

@@ -15,14 +15,20 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  quality:
+    uses: ./.github/workflows/quality.yml
   deploy:
+    needs: quality
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout source
-        uses: actions/checkout@v4
+      - name: Download verified build
+        uses: actions/download-artifact@v4
+        with:
+          name: verified-web
+          path: verified-web
 
       - name: Configure Pages
         uses: actions/configure-pages@v5
@@ -30,7 +36,7 @@ jobs:
       - name: Upload static website
         uses: actions/upload-pages-artifact@v4
         with:
-          path: site/public
+          path: verified-web
 
       - name: Deploy to GitHub Pages
         id: deployment

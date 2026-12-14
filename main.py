@@ -44,6 +44,7 @@ from mindspine.auth import (
     UserStore,
 )
 from mindspine.personal_cases import PersonalCaseStore, PersonalCaseValidationError
+from mindspine.insights import CaseInsights, project_case, create_router as create_case_insights_router
 from mindspine.spine_agent import (
     SpineAgentPermissionError,
     SpineAgentStore,
@@ -2159,12 +2160,6 @@ class SpineCaseCreateRequest(BaseModel):
     care_scope: str = "spine_exam"
 
 
-class SpineCaseInviteRequest(BaseModel):
-    user_id: str
-    role: str
-    expires_at: Optional[int] = None
-
-
 class SpineConsentRequest(BaseModel):
     external_ai_allowed: bool
 
@@ -2202,7 +2197,19 @@ def spine_agent_error_response(error: Exception) -> JSONResponse:
 
 
 def spine_case_workspace_payload(user: UserProfile, case_id: str) -> dict:
+    case = spine_agent_store.get_case(user.user_id, case_id)
+    insights = case_insights.get(user.user_id, case_id)
+    if case['role'] == 'researcher':
+        # Research access exposes only the whitelisted aggregate projection, not
+        # owner identifiers, chat text, filenames, questionnaire answers or files.
+        return {'case': insights['case'], 'insights': insights, 'legacy_timeline': [],
+                'legacy_overview': {'total_entries': insights['summary']['total_records']},
+                'questionnaire': None, 'assessments': [], 'actions': [], 'review_tasks': [],
+                'rehab_plans': [], 'messages': [], 'gait_jobs': [], 'agent_tool_runs': [],
+                'consent': {'external_ai_allowed': False},
+                'data_boundary': '当前授权仅提供脱敏统计，不能查看原始资料或修改病例。'}
     workspace = spine_agent_store.workspace(user.user_id, case_id)
+    workspace['insights'] = insights
     # The legacy case store remains the source of truth for previous entries;
     # exposing it here performs a non-destructive compatibility migration.
     owner_id = workspace['case']['owner_user_id']
@@ -2223,13 +2230,16 @@ def spine_case_workspace_payload(user: UserProfile, case_id: str) -> dict:
                 action['result']['gait_job'] = job
             except GaitError:
                 pass
+    refreshed = spine_agent_store.get_case(user.user_id, case_id)
+    if refreshed['role'] != case['role']:
+        raise SpineAgentPermissionError('协作权限已改变，请重新加载')
     return workspace
 
 
 @app.get("/api/cases")
 def list_spine_cases(request: Request):
     user = current_spine_agent_user(request)
-    return {"code": 200, "cases": spine_agent_store.list_cases(user.user_id)}
+    return {"code": 200, "cases": [project_case(case) for case in spine_agent_store.list_cases(user.user_id)]}
 
 
 @app.post("/api/cases")
@@ -2276,18 +2286,6 @@ def get_spine_case_timeline(request: Request, case_id: str):
         "questionnaire": workspace["questionnaire"],
         "review_tasks": workspace["review_tasks"],
     }
-
-
-@app.post("/api/cases/{case_id}/members")
-def invite_spine_case_member(request: Request, case_id: str, payload: SpineCaseInviteRequest):
-    user = current_spine_agent_user(request)
-    if user_store.get_user(payload.user_id) is None:
-        return JSONResponse(status_code=404, content={"code": 404, "message": "受邀账号不存在"})
-    try:
-        membership = spine_agent_store.invite_member(user.user_id, case_id, payload.user_id, payload.role, payload.expires_at)
-    except (SpineAgentValidationError, SpineAgentPermissionError) as error:
-        return spine_agent_error_response(error)
-    return {"code": 200, "membership": membership}
 
 
 @app.put("/api/cases/{case_id}/consent")
@@ -2605,6 +2603,30 @@ agent_tool_service = AgentToolService(SETTINGS.data_dir / 'agent_tools', spine_a
                                     record_result=archive_agent_plugin_result)
 app.include_router(create_agent_tools_router(agent_tool_service, current_spine_agent_user))
 app.include_router(create_gait_router(gait_service, current_spine_agent_user, spine_agent_store.require_write))
+
+
+def resolve_case_member(member_id, username):
+    if member_id:
+        return user_store.get_user(member_id)
+    try:
+        key = user_store._username_key(username)
+    except AccountValidationError:
+        return None
+    connection = user_store._connect()
+    try:
+        row = connection.execute('SELECT id FROM users WHERE username_key=?', (key,)).fetchone()
+    finally:
+        if connection is not user_store._memory_connection:
+            connection.close()
+    return user_store.get_user(row['id']) if row else None
+
+
+case_insights = CaseInsights(spine_agent_store, personal_case_store,
+                            gait_jobs=lambda owner, case_id: gait_service.list(owner, case_id, limit=100),
+                            tool_runs=agent_tool_service.list)
+app.include_router(create_case_insights_router(case_insights, current_spine_agent_user,
+                                              resolve_member=resolve_case_member,
+                                              member_profile=user_store.get_user))
 
 
 @app.on_event('shutdown')

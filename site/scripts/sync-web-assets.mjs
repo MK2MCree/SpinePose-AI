@@ -13,6 +13,11 @@ await mkdir(publicRoot, { recursive: true });
 for (const name of [
   "index.html",
   "android-privacy.html",
+  "theme.css",
+  "theme.js",
+  "tailwind-theme.js",
+  "home.css",
+  "auth-ui.js",
   "product-film.css",
   "product-film.js",
   "client-downloads.css",
@@ -37,6 +42,7 @@ for (const name of [
   "login.html",
   "register.html",
   "app.js",
+  "workspace-controls.js",
   "personal-app.js",
   "personal-case.js",
   "spine-demo.js",
@@ -73,3 +79,12 @@ await cp(join(webRoot, "vendor"), join(publicRoot, "vendor"), { recursive: true 
 
 // Keep the product film and its actual-frame poster available on both frontends.
 await cp(join(webRoot, "assets", "product-film"), join(publicRoot, "assets", "product-film"), { recursive: true });
+
+// Home hero artwork (line mask derived from the original spine background).
+await copyFile(join(webRoot, "assets", "hero-spine.webp"), join(publicRoot, "assets", "hero-spine.webp"));
+
+// Official logo variants: light/dark lockups, the mark and favicons.
+await cp(join(webRoot, "brand"), join(publicRoot, "brand"), { recursive: true });
+
+// Typed React dashboard, chart chunks, styles and third-party license notices.
+await cp(join(webRoot, "dashboard"), join(publicRoot, "dashboard"), { recursive: true });

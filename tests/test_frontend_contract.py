@@ -96,8 +96,8 @@ class FrontendContractTests(unittest.TestCase):
             self.assertIn(endpoint, self.health_agent_js)
         self.assertIn("personal-case.html?modal=questionnaire", self.health_home_html)
         self.assertIn("legacy_timeline", self.health_home_js)
-        self.assertIn("Multimodal evidence matrix", self.health_home_html)
-        self.assertIn("Case briefing / today", self.health_home_html)
+        self.assertIn("多模态资料", self.health_home_html)
+        self.assertIn("今日概览", self.health_home_html)
         self.assertIn("agent-sidebar right", self.health_agent_html)
         self.assertIn("当前病例", self.health_agent_html)
         for endpoint in (

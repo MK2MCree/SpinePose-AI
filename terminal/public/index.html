@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>相机采集 · 脊见智诊 SpineInsight</title>
+  <link id="captureIcon" rel="icon" href="data:,">
+  <link id="captureTheme" rel="stylesheet">
+  <link rel="stylesheet" href="/terminal/capture.css">
+  <link rel="stylesheet" href="/terminal/remote-captures.css">
+  <script src="/terminal/capture.js" defer></script>
+  <script src="/terminal/remote-captures.js" defer></script>
+</head>
+<body>
+  <div class="terminal-shell">
+    <header class="topbar">
+      <button class="brand" id="brandHome" aria-label="关闭采集"><img class="logo-light" data-capture-src="/brand/lockup-light.png" alt="脊见智诊 SpineInsight"><img class="logo-dark" data-capture-src="/brand/lockup-dark.png" alt="脊见智诊 SpineInsight"></button>
+      <div class="top-status"><span class="status-light" id="serviceDot"></span><span id="serviceText">正在连接</span></div>
+      <div class="account" id="accountArea" hidden><span id="accountName"></span></div>
+    </header>
+    <main>
+      <section class="screen waiting-screen" data-screen="loading" aria-live="polite"><span class="spinner" aria-hidden="true"></span><h1>正在打开摄像头</h1></section>
+      <section class="screen capture-screen" data-screen="capture" hidden aria-labelledby="captureTitle">
+        <h1 class="visually-hidden" id="captureTitle">调整站位，准备拍摄</h1>
+        <div class="capture-layout">
+          <div class="camera-panel">
+            <div class="camera-toolbar"><p id="captureStep">体态图像采集</p><div class="live-badge" id="liveBadge" hidden><span class="status-light"></span><span id="liveLabel">实时画面</span></div></div>
+            <div class="camera-stage" id="cameraStage">
+              <img id="liveFrame" alt="摄像头实时画面">
+              <div class="framing-guide" id="framingGuide" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+              <div class="camera-mask" id="cameraMask"><h2 id="cameraMaskTitle">正在连接摄像头</h2><p id="cameraMaskDetail">等待实时画面</p></div>
+              <div class="countdown" id="countdown" hidden aria-live="assertive"></div>
+              <div class="record-indicator" id="recordIndicator" hidden><span></span><strong id="recordTime">00 / 10 秒</strong></div>
+            </div>
+          </div>
+          <aside class="guidance" aria-labelledby="guideTitle"><h2 id="guideTitle">自然站立</h2><ol id="guideList"></ol><p class="inline-message" id="captureMessage" role="status"></p></aside>
+        </div>
+        <div class="action-bar"><button class="button secondary" id="captureBack">取消</button><p id="capturePrompt" role="status">点击后进行 3 秒倒计时</p><button class="button secondary" id="stopRecording" hidden>停止录像</button><button class="button primary large" id="captureAction">开始拍照</button></div>
+      </section>
+      <section class="screen review-screen" data-screen="review" hidden aria-labelledby="reviewTitle">
+        <div class="screen-heading"><div><p class="section-kicker" id="reviewKind">体态图像</p><h1 id="reviewTitle">画面清晰、全身入镜吗？</h1></div></div>
+        <div class="review-stage"><img id="reviewImage" alt="本次拍摄图像" hidden><video id="reviewVideo" controls playsinline preload="metadata" hidden></video></div>
+        <div class="action-bar"><button class="button secondary" id="retake">重新拍照</button><button class="button quiet" id="reviewHome">取消</button><p id="reviewMessage" role="status" aria-live="polite"></p><button class="button primary large" id="useMedia">使用照片</button></div>
+      </section>
+      <section class="screen waiting-screen" data-screen="processing" hidden aria-live="polite"><span class="spinner" aria-hidden="true"></span><h1 id="processingTitle">正在读取本次录像</h1></section>
+      <section class="screen error-screen" data-screen="error" hidden aria-labelledby="errorTitle"><div class="error-symbol" aria-hidden="true">!</div><h1 id="errorTitle">采集未完成</h1><p id="errorDetail" class="error-detail" role="alert"></p><p id="errorRetained" class="error-retained"></p><div class="error-actions"><button class="button secondary" id="errorBack">返回采集</button><button class="button primary" id="errorRetry">重新尝试</button></div></section>
+    </main>
+  </div>
+</body>
+</html>

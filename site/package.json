@@ -7,13 +7,19 @@
   },
   "scripts": {
     "sync-assets": "node scripts/sync-web-assets.mjs",
-    "dev": "npm run sync-assets && vinext dev",
-    "build": "npm run sync-assets && vinext build",
+    "dev": "npm run build:web && vinext dev",
+    "build": "npm run build:web && vinext build",
     "start": "vinext start",
     "test": "npm run build && node --test tests/rendered-html.test.mjs",
-    "lint": "eslint . --ignore-pattern dist --ignore-pattern .next"
+    "lint": "eslint . --ignore-pattern dist --ignore-pattern .next",
+    "build:browser": "vite build --config vite.browser.config.ts && node scripts/browser-notices.mjs",
+    "build:web": "npm run build:browser && npm run sync-assets",
+    "typecheck": "tsc --noEmit --incremental false && tsc -p tsconfig.browser.json",
+    "test:logic": "node ../tests/agent_composer.test.cjs && node ../tests/gait_workspace.test.cjs && node ../tests/workspace_controls.test.cjs && node ../tests/health-dashboard.test.mjs",
+    "test:browser": "node ../tests/workspace_browser_smoke.cjs && node tests/web-browser.test.mjs"
   },
   "dependencies": {
+    "echarts": "6.1.0",
     "next": "16.2.6",
     "react": "19.2.6",
     "react-dom": "19.2.6"
@@ -28,6 +34,7 @@
     "@vitejs/plugin-rsc": "0.5.26",
     "eslint": "9.39.4",
     "eslint-config-next": "16.2.6",
+    "playwright": "1.62.1",
     "react-server-dom-webpack": "19.2.6",
     "tailwindcss": "4.2.1",
     "typescript": "5.9.3",

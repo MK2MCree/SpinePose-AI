@@ -1,15 +1,15 @@
 /* Download section shares the homepage's black surfaces and violet accents. */
 .client-downloads {
-    --download-ink: #f7f8ff;
-    --download-muted: #8a8f98;
-    --download-soft: #b4b9c4;
-    --download-accent: var(--a, #5e6ad2);
-    --download-accent-light: var(--a2, #8896f9);
-    --download-line: rgba(255, 255, 255, .11);
+    --download-ink: var(--si-text);
+    --download-muted: var(--si-muted);
+    --download-soft: var(--si-text-2);
+    --download-accent: var(--a, var(--si-accent));
+    --download-accent-light: var(--a2, var(--si-accent));
+    --download-line: rgb(var(--si-ink-rgb) / 0.11);
     position: relative;
     width: min(1240px, calc(100vw - 32px));
     margin: 0 auto;
-    padding: 108px 0;
+    padding: 80px 0;
     color: var(--download-ink);
     background: transparent;
     text-align: left;
@@ -41,10 +41,10 @@
     max-width: 880px;
     margin: 0;
     color: var(--download-ink);
-    font-size: clamp(34px, 5vw, 62px);
-    font-weight: 900;
-    letter-spacing: -.055em;
-    line-height: 1.04;
+    font-size: clamp(26px, 3vw, 34px);
+    font-weight: 700;
+    letter-spacing: 0;
+    line-height: 1.3;
 }
 
 .client-downloads__intro {
@@ -62,9 +62,9 @@
     width: 80px;
     height: 80px;
     place-items: center;
-    border: 1px solid rgba(136, 150, 249, .24);
+    border: 1px solid rgb(var(--si-primary-rgb) / 0.24);
     border-radius: 24px;
-    background: rgba(94, 106, 210, .09);
+    background: rgb(var(--si-primary-rgb) / 0.09);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06);
 }
 
@@ -81,10 +81,10 @@
     min-width: 0;
     flex-direction: column;
     padding: 28px;
-    border: 1px solid rgba(255, 255, 255, .075);
-    border-radius: 28px;
-    background: linear-gradient(145deg, rgba(255, 255, 255, .082), rgba(255, 255, 255, .025));
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08);
+    border: 1px solid var(--si-line);
+    border-radius: 20px;
+    background: var(--si-surface);
+    box-shadow: var(--si-shadow-1);
     transition: border-color 180ms ease, transform 180ms cubic-bezier(.23, 1, .32, 1);
 }
 
@@ -92,26 +92,26 @@
 .client-downloads__device { display: grid; width: 56px; height: 56px; place-items: center; color: var(--download-muted); }
 .client-downloads__device svg { width: 44px; height: 44px; }
 .client-downloads__platform--available .client-downloads__device {
-    border: 1px solid rgba(136, 150, 249, .2);
+    border: 1px solid rgb(var(--si-primary-rgb) / 0.2);
     border-radius: 18px;
-    color: #dfe3ff;
-    background: rgba(94, 106, 210, .13);
+    color: var(--si-accent);
+    background: rgb(var(--si-primary-rgb) / 0.13);
 }
 
 .client-downloads__status {
     padding: 6px 10px;
-    border: 1px solid rgba(255, 255, 255, .09);
+    border: 1px solid rgb(var(--si-ink-rgb) / 0.09);
     border-radius: 999px;
     color: var(--download-soft);
-    background: rgba(255, 255, 255, .035);
+    background: rgb(var(--si-ink-rgb) / 0.035);
     font-size: 11px;
     font-weight: 700;
     line-height: 1.4;
     white-space: nowrap;
 }
 
-.client-downloads__status--ready { border-color: rgba(94, 106, 210, .24); color: #bfc7ff; background: rgba(94, 106, 210, .13); }
-.client-downloads h3 { margin: 0; color: var(--download-ink); font-size: 25px; line-height: 1.3; letter-spacing: -.035em; font-weight: 800; }
+.client-downloads__status--ready { border-color: rgb(var(--si-primary-rgb) / 0.24); color: var(--si-accent); background: rgb(var(--si-primary-rgb) / 0.13); }
+.client-downloads h3 { margin: 0; color: var(--download-ink); font-size: 25px; line-height: 1.3; letter-spacing: 0; font-weight: 650; }
 .client-downloads__purpose { min-height: 46px; margin: 10px 0 0; color: var(--download-soft); font-size: 14px; line-height: 1.65; }
 .client-downloads__meta { display: flex; min-height: 53px; flex-wrap: wrap; align-content: flex-start; column-gap: 10px; row-gap: 3px; margin: 18px 0 0; color: var(--download-muted); font-size: 11px; line-height: 1.7; }
 .client-downloads__meta span { white-space: nowrap; }
@@ -129,7 +129,7 @@
     border: 1px solid var(--download-line);
     border-radius: 999px;
     color: var(--download-soft);
-    background: rgba(255, 255, 255, .04);
+    background: rgb(var(--si-ink-rgb) / 0.04);
     font: inherit;
     font-size: 12px;
     font-weight: 800;
@@ -139,12 +139,12 @@
 }
 
 .client-downloads__button svg { flex: 0 0 18px; width: 18px; height: 18px; }
-.client-downloads__button[disabled] { cursor: not-allowed; color: #8a8f98; background: rgba(255, 255, 255, .025); opacity: .65; }
+.client-downloads__button[disabled] { cursor: not-allowed; color: var(--si-muted); background: rgb(var(--si-ink-rgb) / 0.025); opacity: .65; }
 .client-downloads__button--primary {
     border-color: transparent;
-    color: #fff;
-    background: linear-gradient(135deg, var(--download-accent), #6b79e4);
-    box-shadow: 0 0 24px rgba(94, 106, 210, .28);
+    color: var(--si-on-primary);
+    background: linear-gradient(135deg, var(--download-accent), var(--si-primary));
+    box-shadow: 0 0 24px rgb(var(--si-primary-rgb) / 0.168);
     transition: transform 120ms cubic-bezier(.23, 1, .32, 1), box-shadow 150ms ease;
 }
 .client-downloads__button--primary:active { transform: scale(.98); }
@@ -175,15 +175,15 @@
     left: -14px;
     width: 230px;
     padding: 20px 20px 17px;
-    border: 1px solid rgba(255, 255, 255, .14);
+    border: 1px solid rgb(var(--si-ink-rgb) / 0.14);
     border-radius: 20px;
     color: var(--download-ink);
-    background: rgba(9, 9, 13, .97);
-    box-shadow: 0 24px 62px rgba(0, 0, 0, .58), inset 0 1px rgba(255, 255, 255, .08);
+    background: var(--si-surface);
+    box-shadow: 0 24px 62px rgb(var(--si-shadow-rgb) / calc(0.58 * var(--si-shadow-k))), inset 0 1px rgba(255, 255, 255, .08);
     text-align: center;
     backdrop-filter: blur(20px);
 }
-.client-downloads__qr-panel::after { position: absolute; bottom: -6px; left: 31px; width: 12px; height: 12px; border-right: 1px solid rgba(255, 255, 255, .14); border-bottom: 1px solid rgba(255, 255, 255, .14); background: #09090d; content: ""; transform: rotate(45deg); }
+.client-downloads__qr-panel::after { position: absolute; bottom: -6px; left: 31px; width: 12px; height: 12px; border-right: 1px solid rgb(var(--si-ink-rgb) / 0.14); border-bottom: 1px solid rgb(var(--si-ink-rgb) / 0.14); background: var(--si-surface); content: ""; transform: rotate(45deg); }
 .client-downloads__qr-panel img { display: block; width: 184px; height: 184px; margin: 0 auto 13px; border-radius: 6px; background: #fff; }
 .client-downloads__qr-panel strong { display: block; font-size: 12px; font-weight: 700; line-height: 1.7; }
 .client-downloads__qr-panel p { margin: 3px 0 0; color: var(--download-muted); font-size: 11px; line-height: 1.6; }
@@ -191,16 +191,16 @@
 .client-downloads__scan:focus-visible,
 .client-downloads__footer a:focus-visible { outline: 3px solid var(--download-accent-light); outline-offset: 4px; }
 
-.client-downloads__footer { display: flex; align-items: flex-start; justify-content: space-between; gap: 26px; margin-top: 28px; padding-top: 24px; border-top: 1px solid rgba(255, 255, 255, .075); }
+.client-downloads__footer { display: flex; align-items: flex-start; justify-content: space-between; gap: 26px; margin-top: 28px; padding-top: 24px; border-top: 1px solid rgb(var(--si-ink-rgb) / 0.075); }
 .client-downloads__footer p { max-width: 790px; margin: 0; color: var(--download-muted); font-size: 12px; line-height: 1.8; }
 .client-downloads__footer a { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 7px; padding: 2px 0; color: var(--download-accent-light); font-size: 12px; font-weight: 700; line-height: 1.6; text-decoration: none; }
 
 @media (hover: hover) and (pointer: fine) {
-    .client-downloads__platform:hover { border-color: rgba(136, 150, 249, .34); transform: translateY(-3px); }
-    .client-downloads__button--primary:hover { transform: translateY(-1px); box-shadow: 0 0 28px rgba(94, 106, 210, .4); }
+    .client-downloads__platform:hover { border-color: rgb(var(--si-primary-rgb) / 0.34); transform: translateY(-3px); }
+    .client-downloads__button--primary:hover { transform: translateY(-1px); box-shadow: 0 0 28px rgb(var(--si-primary-rgb) / 0.24); }
     .client-downloads__button--primary:active { transform: scale(.98); }
     .client-downloads__scan:hover,
-    .client-downloads__footer a:hover { color: #dfe3ff; }
+    .client-downloads__footer a:hover { color: var(--si-accent); }
 }
 
 @media (max-width: 960px) {

@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 import shutil
 import sys
-from types import ModuleType, SimpleNamespace
+from types import FunctionType, ModuleType, SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
 import uuid
@@ -57,6 +57,67 @@ class DeviceTests(unittest.TestCase):
         with self.assertRaises(adapter.GPUUnavailableError):
             adapter.resolve_device("cuda", True, torch_module=torch)
         self.assertEqual(adapter.resolve_device("cpu")[0], "cpu")
+
+
+class ClassifierMetadataTests(unittest.TestCase):
+    def setUp(self):
+        self.name_query = Mock(side_effect=AssertionError("display name unavailable"))
+        self.torch = SimpleNamespace(__version__="test", cuda=SimpleNamespace(get_device_name=self.name_query))
+
+        class Classifier:
+            def metadata(self):
+                return {"checkpoint": self.checkpoint, "torch_version": torch.__version__,
+                        "cuda_device_name": torch.cuda.get_device_name(self.device)}
+
+            def predict(self, sequence):
+                result = self.model.forward(sequence)
+                return {"result": result, "model": self.metadata()}
+
+        method = Classifier.metadata
+        Classifier.metadata = FunctionType(method.__code__, {"torch": self.torch}, method.__name__)
+        self.classifier = Classifier()
+        self.classifier.checkpoint = "verified-checkpoint"
+        self.classifier.device = SimpleNamespace(type="cuda")
+        self.classifier.model = Mock()
+        self.classifier.model.forward.return_value = [0.1, 0.2, 0.7]
+        self.runtime = {"actual_device": "cuda", "gpu_name": "NVIDIA CUDA",
+                        "device_name_warning": "AssertionError"}
+
+    def test_cached_name_preserves_metadata_without_global_or_model_mutation(self):
+        adapted = adapter._classifier_with_runtime_name(self.classifier, self.runtime)
+        self.assertIsNot(adapted, self.classifier)
+        self.assertIs(adapted.model, self.classifier.model)
+        self.assertEqual(adapted.metadata(), {"checkpoint": "verified-checkpoint", "torch_version": "test",
+                                              "cuda_device_name": "NVIDIA CUDA"})
+        self.name_query.assert_not_called()
+        self.assertIs(self.torch.cuda.get_device_name, self.name_query)
+        with self.assertRaises(AssertionError):
+            self.classifier.metadata()
+
+    def test_prediction_uses_same_model_and_safe_metadata(self):
+        adapted = adapter._classifier_with_runtime_name(self.classifier, self.runtime)
+        result = adapted.predict("synthetic-sequence")
+        self.classifier.model.forward.assert_called_once_with("synthetic-sequence")
+        self.assertEqual(result["result"], [0.1, 0.2, 0.7])
+        self.assertEqual(result["model"]["cuda_device_name"], "NVIDIA CUDA")
+
+    def test_inference_failure_still_propagates(self):
+        failure = RuntimeError("inference kernel failed")
+        self.classifier.model.forward.side_effect = failure
+        adapted = adapter._classifier_with_runtime_name(self.classifier, self.runtime)
+        with self.assertRaises(RuntimeError) as caught:
+            adapted.predict("synthetic-sequence")
+        self.assertIs(caught.exception, failure)
+
+    def test_unrelated_metadata_failure_still_propagates(self):
+        del self.classifier.checkpoint
+        adapted = adapter._classifier_with_runtime_name(self.classifier, self.runtime)
+        with self.assertRaises(AttributeError):
+            adapted.metadata()
+
+    def test_cpu_classifier_is_unchanged(self):
+        self.assertIs(adapter._classifier_with_runtime_name(self.classifier, {"actual_device": "cpu"}),
+                      self.classifier)
 
 
 class PipelineTests(unittest.TestCase):

@@ -41,6 +41,9 @@ site/dist/
 site/.wrangler/
 site/outputs/
 site/tsconfig.tsbuildinfo
+site/.npm-cache/
+site/test-results/
+site/playwright-report/
 site/.openai/hosting.json
 .runtime/
 .analysis_tmp/integration_v201/

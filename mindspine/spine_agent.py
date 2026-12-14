@@ -907,7 +907,48 @@ class SpineAgentStore:
             result.append(item)
         return result
 
-    def invite_member(self, user_id: str, case_id: str, member_user_id: str, role: str, expires_at: Optional[int]) -> dict[str, Any]:
+    def require_owner(self, user_id: str, case_id: str) -> None:
+        with self._connect() as connection:
+            if self._require_access(connection, user_id, case_id)["role"] != "owner":
+                raise SpineAgentPermissionError("只有病例所有者可以管理协作权限")
+
+    def list_members(self, user_id: str, case_id: str) -> list[dict[str, Any]]:
+        with self._connect() as connection:
+            if self._require_access(connection, user_id, case_id)["role"] != "owner":
+                raise SpineAgentPermissionError("只有病例所有者可以查看协作成员")
+            rows = connection.execute(
+                "SELECT * FROM case_memberships WHERE case_id=? ORDER BY created_at, user_id", (case_id,)
+            ).fetchall()
+        now = self._now()
+        return [{"user_id": row["user_id"], "role": row["role"],
+                 "scopes": self._load_json(row["scopes_json"], []),
+                 "expires_at": row["expires_at"], "created_at": row["created_at"],
+                 "active": row["expires_at"] is None or row["expires_at"] > now,
+                 "immutable": row["role"] == "owner"} for row in rows]
+
+    def revoke_member(self, user_id: str, case_id: str, member_user_id: str) -> bool:
+        with self._connect() as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            if self._require_access(connection, user_id, case_id)["role"] != "owner":
+                raise SpineAgentPermissionError("只有病例所有者可以撤销协作权限")
+            member = connection.execute(
+                "SELECT role FROM case_memberships WHERE case_id=? AND user_id=?", (case_id, member_user_id)
+            ).fetchone()
+            if member and member["role"] == "owner":
+                raise SpineAgentValidationError("病例所有者不能被移除或降权")
+            return connection.execute(
+                "DELETE FROM case_memberships WHERE case_id=? AND user_id=?", (case_id, member_user_id)
+            ).rowcount > 0
+
+    def update_member(self, user_id: str, case_id: str, member_user_id: str, role: str,
+                      expires_at: Any = ...) -> dict[str, Any]:
+        return self.invite_member(user_id, case_id, member_user_id, role,
+                                  None if expires_at is ... else expires_at,
+                                  require_existing=True, preserve_expiry=expires_at is ...)
+
+    def invite_member(self, user_id: str, case_id: str, member_user_id: str, role: str, expires_at: Optional[int],
+                      *, require_existing: bool = False, preserve_expiry: bool = False,
+                      create_only: bool = False) -> dict[str, Any]:
         role = str(role or "").strip().lower()
         if role not in CASE_ROLES - {"owner"}:
             raise SpineAgentValidationError("协作角色无效")
@@ -921,9 +962,21 @@ class SpineAgentStore:
             "researcher": ["read_deidentified"],
         }[role]
         with self._connect() as connection:
+            connection.execute("BEGIN IMMEDIATE")
             membership = self._require_access(connection, user_id, case_id, write=True)
             if membership["role"] != "owner":
                 raise SpineAgentPermissionError("只有病例所有者可以授予协作权限")
+            previous = connection.execute(
+                "SELECT role,expires_at FROM case_memberships WHERE case_id=? AND user_id=?", (case_id, member_user_id)
+            ).fetchone()
+            if previous and previous["role"] == "owner":
+                raise SpineAgentValidationError("病例所有者不能被移除或降权")
+            if create_only and previous:
+                raise SpineAgentValidationError("该账号已是病例成员，请在成员列表中修改权限")
+            if require_existing and previous is None:
+                raise SpineAgentValidationError("该账号不是当前病例的协作成员")
+            if preserve_expiry and previous:
+                expires_at = previous["expires_at"]
             connection.execute(
                 """
                 INSERT INTO case_memberships(case_id, user_id, role, scopes_json, expires_at, created_at)

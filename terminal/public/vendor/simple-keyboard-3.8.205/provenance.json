@@ -1,0 +1,26 @@
+{
+  "package": "hodgef/simple-keyboard",
+  "version": "3.8.205",
+  "commit": "b6a9adad9859536d476a361b43c5a59045f69cc5",
+  "license": "MIT",
+  "files": [
+    {
+      "file": "index.js",
+      "bytes": 106212,
+      "sha256": "a813e80110d48a22be0f7cfef2d04756e47797500fe764653a3159a5d64e1221",
+      "source": "https://raw.githubusercontent.com/hodgef/simple-keyboard/b6a9adad9859536d476a361b43c5a59045f69cc5/build/index.js"
+    },
+    {
+      "file": "index.css",
+      "bytes": 3246,
+      "sha256": "448138a34c3dd56539bf9d92dc2a90ff60e004eeec06a82d9d850299018e938d",
+      "source": "https://raw.githubusercontent.com/hodgef/simple-keyboard/b6a9adad9859536d476a361b43c5a59045f69cc5/build/css/index.css"
+    },
+    {
+      "file": "LICENSE",
+      "bytes": 1098,
+      "sha256": "3e7a6ffdd52a77818028265c26af726192ef3b2c111da933c5614b6068edd86f",
+      "source": "https://raw.githubusercontent.com/hodgef/simple-keyboard/b6a9adad9859536d476a361b43c5a59045f69cc5/LICENSE"
+    }
+  ]
+}

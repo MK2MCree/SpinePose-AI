@@ -4,18 +4,20 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="在对话中查看脊柱健康资料并使用影像与步态分析工具。">
-  <meta name="color-scheme" content="light">
-  <title>Agent · SpineInsight 脊见智诊</title>
-  <link rel="icon" type="image/png" href="favicon.png?v=20260930-brand1">
-  <link rel="stylesheet" href="health-agent.css?v=20260930-workflows2">
-  <link rel="stylesheet" href="spine-questionnaire.css?v=20260930-intake4">
+  <title>健康助手 · 脊见智诊 SpineInsight</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="brand/favicon-32.png">
+  <link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
+  <script src="theme.js"></script>
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="health-agent.css?v=20261101-theme">
+  <link rel="stylesheet" href="spine-questionnaire.css?v=20261101-theme">
   <script src="case-context.js?v=20260908" defer></script>
 </head>
 <body class="ms-app agent-app">
   <div class="agent-app-shell">
     <aside class="agent-sidebar agent-navigation" id="agent-navigation" aria-label="侧栏">
       <div class="agent-brand-row">
-        <a class="agent-brand" href="index.html" aria-label="SpineInsight 脊见智诊首页"><span class="agent-brand-mark" aria-hidden="true"><img src="logo.png?v=20260930-brand1" alt="" width="1024" height="1024"></span><span class="agent-brand-name">SpineInsight<small>脊见智诊</small></span></a>
+        <a class="agent-brand" href="index.html" aria-label="SpineInsight 脊见智诊首页"><img class="agent-brand-lockup logo-light" src="brand/lockup-light.png" alt="" width="122" height="29"><img class="agent-brand-lockup logo-dark" src="brand/lockup-dark.png" alt="" width="122" height="29"></a>
         <a class="icon-button" href="health-home.html" data-demo-link aria-label="返回健康中心" title="返回健康中心"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></a>
       </div>
       <button class="agent-new-chat" id="agent-new-chat" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-6M16 3l5 5M10 14l2.5-.5L21 5a1.8 1.8 0 0 0-2.5-2.5L10 11Z"/></svg>新对话</button>
@@ -43,6 +45,7 @@
           <div class="agent-details-body"><h3 id="agent-questionnaire-summary-title">尚未填写</h3><p id="agent-questionnaire-analysis" class="agent-context-sub">填写后可查看摘要。</p></div>
         </details>
       </div>
+      <div class="agent-theme-row"><span>界面主题</span><div data-theme-switch></div></div>
       <details class="agent-details agent-settings">
         <summary><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></svg>AI 与资料设置</span></summary>
         <div class="agent-details-body"><p id="agent-consent-status" class="ms-note">仅本地处理</p><button id="btn-agent-toggle-consent" class="ms-button" type="button"><span id="agent-consent-button-label">开启 AI 病例解读</span></button><p id="agent-third-party-status" class="agent-context-sub">正在读取可用能力…</p></div>

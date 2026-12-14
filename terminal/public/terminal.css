@@ -1,0 +1,95 @@
+/* Additional touch rules for the original web application. No new theme. */
+html[data-terminal="true"] body{font-family:var(--si-font);-webkit-tap-highlight-color:transparent}
+html[data-terminal="true"] :is(button,[role="button"],a.si-btn,a.ms-button,a.workflow-action){min-height:48px;touch-action:manipulation}
+html[data-terminal="true"] :is(button,[role="button"]){min-width:44px}
+html[data-terminal="true"] :is(.si-topnav,.ms-nav,.nav) a{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding-inline:14px;font-size:14px;white-space:nowrap}
+html[data-terminal="true"] :is(.si-topbar,.ms-topbar){min-height:72px;gap:16px}
+html[data-terminal="true"] :is(.si-topnav,.ms-nav){overflow-x:auto;scrollbar-width:none}
+html[data-terminal="true"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]),select){min-height:48px;font-size:16px}
+html[data-terminal="true"] textarea{font-size:16px;line-height:1.6}
+html[data-terminal="true"] input[type="range"]{min-height:44px;touch-action:pan-y}
+html[data-terminal="true"] :is(.intake-checks label,.report-check,.agent-web-toggle){min-height:48px;align-items:center}
+html[data-terminal="true"] :is(.si-btn,.ms-button,.personal-tab,.case-tab){font-size:14px!important}
+html[data-terminal="true"] :is(.auth-field label,.ms-field){font-size:14px}
+html[data-terminal="true"] .auth-field input{height:52px}
+html[data-terminal="true"] .auth-password input{padding-right:58px}
+html[data-terminal="true"] .auth-password button{width:44px;height:44px;min-height:44px}
+html[data-terminal="true"] .auth-card{gap:20px}
+html[data-terminal="true"] .auth-submit{min-height:52px}
+html[data-terminal="true"] .auth-story::before{content:"";position:absolute;z-index:1;inset:90px 12px 140px;pointer-events:none;background:var(--si-primary);opacity:.8;-webkit-mask:url("/assets/hero-spine.webp") center/contain no-repeat;mask:url("/assets/hero-spine.webp") center/contain no-repeat}
+html[data-terminal="true"][data-theme="dark"] .auth-story::before{background:#E4DEFF;opacity:.6}
+html[data-terminal="true"] .auth-story>a,html[data-terminal="true"] .auth-story-body{position:relative;z-index:2}
+html[data-terminal="true"] .auth-footnote{font-size:0}
+html[data-terminal="true"] .auth-footnote a{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding-inline:16px;font-size:15px}
+
+/* Exact presentation-only exclusions. Do not hide p/small/text-xs/source
+   globally: those also contain units, result provenance, errors and controls. */
+html[data-terminal="true"] .auth-sub,
+html[data-terminal="true"] .auth-local,
+html[data-terminal="true"] .auth-legal,
+html[data-terminal="true"] .auth-story .auth-points,
+html[data-terminal="true"] .auth-story-body>p,
+html[data-terminal="true"] .avatar-upload>small,
+html[data-terminal="true"] .hub .matrix>.section-head>p,
+html[data-terminal="true"] .hub .matrix>.boundary,
+html[data-terminal="true"] .hub .handoff>p,
+html[data-terminal="true"] .case-switch>span>span,
+html[data-terminal="true"] [data-page="personal-workspace"] aside>.mb-5>p,
+html[data-terminal="true"] #personal-stage-description,
+html[data-terminal="true"] #personal-placeholder-description,
+html[data-terminal="true"] :is(#rgb-dropzone,#dr-dropzone,#video-dropzone)>p:not([id]),
+html[data-terminal="true"] #personal-video-summary>p:not([id]),
+html[data-terminal="true"] .ms-heading .ms-subtitle,
+html[data-terminal="true"] #gait-placeholder>p.ms-note,
+html[data-terminal="true"] #gait-dropzone>p,
+html[data-terminal="true"] #gait-dropzone~details .ms-stack>p.ms-note:not([id]),
+html[data-terminal="true"] #spine-agent-workbench>summary .ms-note,
+html[data-terminal="true"] #case-questionnaire-form>p.ms-note,
+html[data-terminal="true"] [data-page="workspace"] .si-kbd-row,
+html[data-terminal="true"] #workspace-view-help,
+html[data-terminal="true"] #gait-runtime,
+html[data-terminal="true"] #panel-pseudoct>div>p:not([id]),
+html[data-terminal="true"] #panel-pseudoct>div:has(>div.text-xs):has(>p),
+html[data-terminal="true"] .ms-footer{display:none!important}
+
+/* Health-home implementation labels, not image/result provenance. The task
+   footer selectors deliberately leave the empty-task state visible. */
+html[data-terminal="true"] .hub #hub-evidence-grid>.evidence>.evidence-top>.source,
+html[data-terminal="true"] .hub #health-dashboard-root .hd-heading>div:first-child>p:not([role]),
+html[data-terminal="true"] .hub #health-dashboard-root [aria-labelledby="hd-kind-title"]>.hd-trend-heading+p.hd-muted,
+html[data-terminal="true"] .hub #health-dashboard-root [aria-labelledby="hd-task-title"]>.hd-task-list+p.hd-muted,
+html[data-terminal="true"] .hub #health-dashboard-root [aria-labelledby="hd-task-title"]>p.hd-muted+p.hd-muted,
+html[data-terminal="true"] .gait-layout .ms-panel:has(#gait-artifacts)>.ms-panel-head>span.ms-muted,
+html[data-terminal="true"] .gait-layout .ms-panel:has(#gait-start)>.ms-panel-head>span.ms-chip:not([id]),
+html[data-terminal="true"] #personal-image-grid>article>div:first-child>span:not([id]),
+html[data-terminal="true"] #spine-agent-workbench>div>div:first-child>div:first-child>p:not([id]),
+html[data-terminal="true"] #case-total-entries+p:not([id]){display:none!important}
+
+/* Preserve the original labels, data, account navigation and layout. */
+html[data-terminal="true"] [data-page="personal-workspace"] aside{width:340px;padding:18px}
+html[data-terminal="true"] [data-page="personal-workspace"] main>div{padding:24px}
+html[data-terminal="true"] #personal-placeholder{min-height:400px}
+html[data-terminal="true"] .gait-layout{grid-template-columns:minmax(0,1fr) 310px;gap:18px}
+html[data-terminal="true"] .gait-controls input[type="range"]{height:44px}
+html[data-terminal="true"] :is(.gait-control-button,.icon-button,.agent-send,.theme-toggle){min-width:48px;min-height:48px}
+html[data-terminal="true"] .agent-app .attachment-chip button{min-width:44px;min-height:44px}
+html[data-terminal="true"] .hub :is(a.primary,a.secondary,.prompt-list a){min-height:48px;font-size:14px}
+html[data-terminal="true"] :is(.ms-details summary,details.intake-section summary){min-height:48px;align-items:center}
+html[data-terminal="true"] .hub .briefing{padding:24px}
+html[data-terminal="true"] .hub .briefing h1{font-size:32px}
+
+.terminal-camera-button{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:48px;padding:10px 18px;border:1px solid var(--si-primary);border-radius:12px;background:var(--si-primary);color:var(--si-on-primary,#fff);font:600 15px/1.4 var(--si-font);cursor:pointer;touch-action:manipulation}
+.terminal-camera-button:disabled{opacity:.45;cursor:wait}
+dialog.terminal-capture-dialog{position:fixed;inset:0;z-index:2147483000;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:var(--si-bg);overflow:hidden}
+dialog.terminal-capture-dialog::backdrop{background:var(--si-backdrop)}
+iframe.terminal-capture-frame{display:block;width:100%;height:100%;border:0;background:var(--si-bg)}
+.terminal-capture-close{position:absolute;top:6px;right:12px;z-index:2;display:inline-flex;align-items:center;justify-content:center;min-width:64px;min-height:48px;padding:0 14px;border:1px solid var(--si-line-strong);border-radius:999px;background:var(--si-surface);color:var(--si-text);box-shadow:var(--si-shadow-1);font:500 14px var(--si-font);cursor:pointer;touch-action:manipulation}
+.terminal-keyboard-toggle{position:fixed;right:16px;bottom:16px;z-index:10000;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:100px;min-height:48px;padding:10px 16px;border:1px solid var(--si-primary-line);border-radius:12px;background:var(--si-primary-soft);color:var(--si-accent);box-shadow:var(--si-shadow-2);font:550 14px var(--si-font);cursor:pointer;touch-action:manipulation}
+.terminal-keyboard-toggle[aria-pressed="true"]{background:var(--si-primary);color:var(--si-on-primary,#fff)}
+.terminal-native-message{position:fixed;left:50%;bottom:20px;z-index:10001;transform:translateX(-50%);max-width:min(680px,calc(100vw - 300px));padding:12px 18px;border:1px solid var(--si-line-strong);border-radius:12px;background:var(--si-surface);color:var(--si-danger);box-shadow:var(--si-shadow-2);font:14px/1.6 var(--si-font)}
+.terminal-native-message:empty{display:none}
+html[data-terminal="true"] body.terminal-keyboard-visible{padding-bottom:310px;overflow-y:auto!important;height:auto!important;min-height:100dvh;scroll-padding-bottom:330px}
+html[data-terminal="true"] body.terminal-keyboard-visible .auth{min-height:calc(100dvh - 310px)}
+html[data-terminal="true"] :is(.terminal-camera-button,.terminal-capture-close,.terminal-keyboard-toggle):focus-visible{outline:3px solid var(--si-primary);outline-offset:3px}
+@media(hover:hover){.terminal-camera-button:hover{background:var(--si-primary-hover)}.terminal-capture-close:hover{background:var(--si-surface-2)}}
+@media(max-width:950px){html[data-terminal="true"] .gait-layout{grid-template-columns:1fr}html[data-terminal="true"] :is(.si-topbar,.ms-topbar){flex-wrap:wrap}html[data-terminal="true"] .si-topnav{order:3;width:100%}.terminal-native-message{bottom:78px;max-width:calc(100vw - 32px)}}

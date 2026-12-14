@@ -164,8 +164,8 @@ test("ships the separated health center and controlled agent pages", async () =>
   for (const id of ["agent-triage-status", "agent-chat-form", "agent-action-list", "btn-agent-toggle-consent", "agent-questionnaire-analysis"]) {
     assert.match(agent, new RegExp(`id=["']${id}["']`));
   }
-  assert.match(home, /Multimodal evidence matrix/);
-  assert.match(home, /Case briefing \/ today/);
+  assert.match(home, /多模态资料/);
+  assert.match(home, /今日概览/);
   assert.match(agent, /当前病例/);
   assert.match(agent, /agent-sidebar right/);
   assert.match(homeScript, /\/api\/cases\//);
@@ -174,8 +174,8 @@ test("ships the separated health center and controlled agent pages", async () =>
   assert.match(agentScript, /\/api\/agent-actions\//);
   assert.match(agentScript, /local, immutable case first/);
   assert.match(agentScript, /已完成 · \$\{assetCount\} 项/);
-  assert.match(home, /hub-trend-chart/);
-  assert.match(home, /hub-analysis-grid/);
+  assert.match(home, /health-dashboard-root/);
+  assert.match(home, /type="module"[^>]+dashboard\/health-dashboard\.js/);
   assert.match(home, /spine-demo\.js/);
   assert.match(agent, /data-demo-banner/);
   assert.match(demoScript, /演示病例 · 腰背随访/);

@@ -1,5 +1,7 @@
 const healthHub = {
     demoMode: false,
+    activeCaseId: "",
+    accessState: "full",
     el(id) { return document.getElementById(id); },
     async request(url) {
         const response = await fetch(url, { credentials: "same-origin" });
@@ -118,7 +120,7 @@ const healthHub = {
         this.setText("hub-next-title", view[0]); this.setText("hub-next-note", view[1]);
         const action = this.el("hub-next-action"); action.href = view[2]; action.innerHTML = `${view[3]} <i class="fa-solid fa-arrow-right"></i>`;
         this.setText("hub-triage-title", this.triageName(risk)); this.setText("hub-triage-note", triage.analysis || triage.message || "问卷尚未建立安全分流边界。"); this.setText("hub-triage-state", view[5]);
-        this.el("hub-triage-icon").className = `fa-solid ${view[4]} ${risk === "urgent" || risk === "soon" ? "text-[#FA8189]" : risk === "routine" ? "text-[#61D6A2]" : "text-[#AEB7FF]"}`;
+        this.el("hub-triage-icon").className = `fa-solid ${view[4]} ${risk === "urgent" || risk === "soon" ? "text-si-danger" : risk === "routine" ? "text-si-success" : "text-si-accent"}`;
     },
     activityItem(item) {
         const row = document.createElement("article"); row.className = "feed-item";
@@ -135,66 +137,42 @@ const healthHub = {
         ].sort((a, b) => this.timeValue(b.date) - this.timeValue(a.date)).slice(0, 6);
         const feed = this.el("hub-feed"); feed.replaceChildren();
         if (!source.length) {
-            const empty = document.createElement("p"); empty.className = "mt-4 text-sm text-[#9299A8]"; empty.textContent = "还没有病例事实。先完成安全分流，或添加一项已有资料。"; feed.append(empty); return;
+            const empty = document.createElement("p"); empty.className = "mt-4 text-sm text-si-muted"; empty.textContent = "还没有病例事实。先完成安全分流，或添加一项已有资料。"; feed.append(empty); return;
         }
         feed.append(...source.map((item) => this.activityItem(item)));
     },
     renderInsights(workspace) {
-        const insights = workspace.demo_insights || {};
-        const trend = insights.trend;
-        const empty = this.el("hub-trend-empty");
-        const chart = this.el("hub-trend-chart");
-        const path = this.el("hub-trend-path");
-        const pointsLayer = this.el("hub-trend-points");
-        const labels = this.el("hub-trend-labels");
-        const items = Array.isArray(trend?.values)
-            ? trend.values.map((item) => ({ ...item, value: Number(item.value) })).filter((item) => Number.isFinite(item.value))
-            : [];
-        this.setText("hub-trend-title", trend?.label || "等待可比较记录");
-        this.setText("hub-trend-protocol", workspace.demo ? "演示：同一协议、单位和质量条件已匹配" : "协议、单位与质量相同才绘图");
-        const hasTrend = items.length >= 2;
-        empty.classList.toggle("hidden", hasTrend);
-        chart.classList.toggle("hidden", !hasTrend);
-        if (hasTrend) {
-            const latest = items.at(-1).value;
-            const delta = latest - items.at(-2).value;
-            this.setText("hub-trend-latest", `${latest}${trend.unit || ""}`);
-            this.setText("hub-trend-delta", `较上次 ${delta > 0 ? "+" : ""}${delta.toLocaleString("zh-CN", { maximumFractionDigits: 1 })}${trend.unit || ""}`);
-            const width = 680, height = 188, left = 26, right = 26, top = 18, bottom = 34;
-            const values = items.map((item) => item.value);
-            const minimum = Math.min(...values), maximum = Math.max(...values), spread = Math.max(maximum - minimum, 1);
-            const low = minimum - spread * .25, high = maximum + spread * .25;
-            const x = (index) => left + ((width - left - right) * index) / (items.length - 1);
-            const y = (value) => top + ((high - value) / (high - low)) * (height - top - bottom);
-            path.setAttribute("points", items.map((item, index) => `${x(index)},${y(item.value)}`).join(" "));
-            pointsLayer.replaceChildren(); labels.replaceChildren();
-            const svg = "http://www.w3.org/2000/svg";
-            items.forEach((item, index) => {
-                const dot = document.createElementNS(svg, "circle");
-                dot.setAttribute("class", "trend-point"); dot.setAttribute("cx", String(x(index))); dot.setAttribute("cy", String(y(item.value))); dot.setAttribute("r", "4.5");
-                const title = document.createElementNS(svg, "title"); title.textContent = `${item.date}：${item.value}${trend.unit || ""}`; dot.append(title); pointsLayer.append(dot);
-                const label = document.createElementNS(svg, "text");
-                label.setAttribute("x", String(x(index))); label.setAttribute("y", "181"); label.setAttribute("text-anchor", index === 0 ? "start" : index === items.length - 1 ? "end" : "middle");
-                label.textContent = item.date; labels.append(label);
-            });
-        } else {
-            this.setText("hub-trend-latest", "--"); this.setText("hub-trend-delta", "等待至少两次记录");
+        this.activeCaseId = workspace.demo ? "demo" : String(workspace.case?.id || "");
+        window.MindSpineDashboardContext = {
+            caseId: this.activeCaseId,
+            demo: Boolean(workspace.demo),
+            demoCase: workspace.demo ? window.MindSpineDemo?.personalCase?.() : undefined,
+        };
+        window.dispatchEvent(new CustomEvent("spineinsight:dashboard-context"));
+    },
+    applyAccessState(detail) {
+        if (this.demoMode || !detail || detail.caseId !== this.activeCaseId || !["denied", "restricted"].includes(detail.state)) return;
+        const restricted = detail.state === "restricted";
+        this.accessState = detail.state;
+        this.setText("hub-case-title", restricted ? "授权研究病例" : "病例访问已失效");
+        this.setText("hub-next-title", restricted ? "当前为研究只读视图" : "当前账号已无权查看此病例");
+        this.setText("hub-next-note", restricted ? "这里只展示授权范围内的统计与测量记录，不提供资料编辑、问卷填写或病例成员管理。" : "页面中的病例资料已清除。请重新登录，或联系病例所有者核实访问权限。");
+        // Remove the legacy DOM as well as the React data; hidden personal content
+        // must not survive a permission revocation or a downgrade to research access.
+        for (const selector of [".briefing-footer", ".summary-stack", ".matrix", ".activity-grid"]) {
+            const section = document.querySelector(selector);
+            if (section) { section.replaceChildren(); section.hidden = true; section.style.display = "none"; }
         }
-        const grid = this.el("hub-analysis-grid");
-        grid.replaceChildren();
-        const analysis = Array.isArray(insights.analysis)
-            ? insights.analysis
-            : [{ label: "病例状态", value: "等待资料", note: "完成问卷、资料上传或复查后，这里会显示结构化执行状态。" }];
-        analysis.forEach((item) => {
-            const card = document.createElement("article"); card.className = "analysis-card";
-            const label = document.createElement("span"); label.textContent = item.label || "病例状态";
-            const value = document.createElement("strong"); value.textContent = item.value || "--";
-            const note = document.createElement("p"); note.textContent = item.note || "";
-            card.append(label, value, note); grid.append(card);
+        document.querySelectorAll(".si-topnav a:not([aria-current='page'])").forEach((link) => {
+            link.removeAttribute("href"); link.setAttribute("aria-disabled", "true"); link.setAttribute("tabindex", "-1");
         });
-        this.setText("hub-analysis-boundary", insights.interpretation || "不同来源的资料会保留各自边界，系统不会把它们合成为单一健康总分。");
     },
     render(workspace) {
+        if (!workspace.demo && workspace.case?.role === "researcher") {
+            this.renderInsights(workspace);
+            this.applyAccessState({ caseId: this.activeCaseId, state: "restricted" });
+            return;
+        }
         const legacy = workspace.legacy_overview || {};
         const factCount = Number(legacy.total_entries || 0) + Number(workspace.questionnaire ? 1 : 0) + (workspace.assessments || []).length + (workspace.review_tasks || []).length;
         this.setText("hub-case-title", workspace.case?.title || "我的脊柱健康病例"); this.setText("hub-fact-count", `${factCount} 条病例事实`);
@@ -216,7 +194,12 @@ const healthHub = {
             if (this.demoMode) window.MindSpineDemo.revealBanner();
             this.render(workspace);
         }
-        catch (error) { this.setText("hub-next-title", "病例工作台暂时不可用"); this.setText("hub-next-note", error.message); this.setText("hub-case-title", "请登录后继续"); }
+        catch (error) {
+            this.setText("hub-next-title", "病例工作台暂时不可用"); this.setText("hub-next-note", error.message); this.setText("hub-case-title", "请登录后继续");
+            window.MindSpineDashboardContext = { caseId: "", demo: false, error: error.message || "病例载入失败，请刷新页面。" };
+            window.dispatchEvent(new CustomEvent("spineinsight:dashboard-context"));
+        }
     },
 };
+window.addEventListener("spineinsight:case-access-state", (event) => healthHub.applyAccessState(event.detail));
 document.addEventListener("DOMContentLoaded", () => healthHub.init());
